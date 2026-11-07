@@ -18,6 +18,25 @@ Included are EntityFramework implementations of the specification and repository
 
 Queries are automatically tagged with the repository and specification names they were called with. This helps tie SQL logs backs to the application code. See [Query Tags on Microsoft docs](https://docs.microsoft.com/en-us/ef/core/querying/tags) for more information.
 
+#### Change tracking
+
+The repositories return tracked entities, like any DbContext query, even though `EfReadOnlyRepository` never saves. That lets you get an entity, change it, and pass it to `Update`. For a read path that returns lots of rows and never changes them, tracking is wasted memory and time. Skip it by overriding `GetBaseQuery` in a repository you register for reads:
+
+```csharp
+public class RecipeReadRepository : EfReadOnlyRepository<Recipe>
+{
+    public RecipeReadRepository(MyDbContext context) : base(context) { }
+
+    protected override IQueryable<Recipe> GetBaseQuery() => Context.Set<Recipe>().AsNoTracking();
+}
+```
+
+Don't pass entities from a no-tracking read to `Update` on a different repository unless you mean to attach them as modified. `Update` marks the whole entity modified.
+
+#### Paging needs an ordering
+
+A specification that enables paging but has no ordering throws, because unordered pages can repeat or skip rows. End the ordering with a unique property, such as the Id, so pages are stable. `Count` ignores paging and ordering.
+
 See [VoidCore.Model](model.md) for more about it's data persistence features. You can decorate these EF repositories with Model's auditable and soft-delete decorators.
 
 ### Specification pattern
