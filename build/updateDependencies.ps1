@@ -6,11 +6,11 @@ try {
   . ./build/buildSettings.ps1
 
   dotnet tool update --all
-  dotnet outdated -u
+  dotnet outdated @outdatedArgs -u
 
   if ($LASTEXITCODE -ne 0) {
     Write-Warning 'You need to update the Directory.build.props files by hand to update the following packages.'
-    dotnet outdated
+    dotnet outdated @outdatedArgs
   }
 
 } finally {
