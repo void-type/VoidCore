@@ -15,7 +15,7 @@ VoidCore.AspNet is an ASP.NET implementation of VoidCore.Model. It includes help
 * Active Directory group authorization via Windows authentication.
 * HTTPS with redirection and HSTS headers.
 * Fluent CSP and X-Frame options header configuration.
-* Antiforgery for SPAs.
+* Antiforgery for SPAs. A rejected request returns 400 and ASP.NET Core only logs why at Information, so to see failures in production, set the log level of the `Microsoft.AspNetCore.Mvc.ViewFeatures.Filters` category to `Information` in your app's logging configuration (for Serilog, a `MinimumLevel:Override` entry).
 * Exception handling (SPA and MVC) with logging.
   * API endpoints return a JSON {message: ""} object for the client.
   * MVC will redirect to secure error or forbidden pages in non-development.
