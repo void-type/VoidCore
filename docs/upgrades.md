@@ -26,6 +26,7 @@ Mostly small breaking changes that came out of enabling stricter analyzers. Reco
 * `UseReportingEndpoints` takes an `IReadOnlyDictionary<string, string>` (name to one absolute URL) instead of `Dictionary<string, List<string>>`. The old header quoted the names and repeated them for multiple URLs, which isn't valid, so browsers dropped it. Names and URLs are validated at startup.
 * `UseSpaEndpoints` maps unmatched requests under `/api` to a 404 instead of the SPA fallback. Previously `GET /api/typo` returned the SPA HTML with a 200 and `POST /api/typo` a 400 antiforgery failure.
 * `HttpResponder.Respond(IResult)` now returns an empty 200 on success as documented. It was returning 204 because ASP.NET turns a null `ObjectResult` into No Content. A null success value in `Respond<T>` still returns 204.
+* `MapHealthEndpoint` no longer includes each check's description and exception message in the JSON body by default, because they can expose server and database details to anyone who can reach the endpoint. Pass `includeDetails: true` to restore them when the endpoint is only reachable by trusted monitors. `WriteResponseAsync(context, report)` still includes them.
 
 ## Upgrading to 17.0
 
