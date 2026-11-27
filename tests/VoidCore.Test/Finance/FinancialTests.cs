@@ -124,6 +124,13 @@ public class FinancialTests
     }
 
     [Fact]
+    public void GrowthThatShrinksToNothingThrowsInsteadOfDividingByZero()
+    {
+        Assert.Throws<ArgumentOutOfRangeException>(() => Financial.PresentValue(-0.99m, 30, 100));
+        Assert.Throws<ArgumentOutOfRangeException>(() => Financial.NetPresentValue(-0.99m, Enumerable.Repeat(100m, 25).ToArray()));
+    }
+
+    [Fact]
     public void NumberOfPeriodsWithNoInterestAndNoPaymentThrows()
     {
         Assert.Throws<ArgumentException>(() => Financial.NumberOfPeriods(0m, 0m, -1000));

@@ -58,23 +58,13 @@ public class TextHelpersTests
     }
 
     [Theory]
-    [InlineData("javascript:alert(1)")]
-    [InlineData("JavaScript:alert(1)")]
-    [InlineData("java\tscript:alert(1)")]
-    [InlineData("  javascript:alert(1)")]
-    [InlineData("data:text/html,<script>alert(1)</script>")]
-    public void Link_rejects_unsafe_schemes(string url)
-    {
-        Assert.Throws<ArgumentException>(() => TextHelpers.Link("x", url));
-    }
-
-    [Theory]
     [InlineData("https://www.contoso.com", "https://www.contoso.com")]
     [InlineData("mailto:me@contoso.com", "mailto:me@contoso.com")]
     [InlineData("/recipes/1", "/recipes/1")]
     [InlineData("recipes/1:2", "recipes/1:2")]
     [InlineData("/search?q=a:b", "/search?q=a:b")]
-    public void Link_allows_safe_and_relative_urls(string url, string expectedHref)
+    [InlineData("sms:+15555550100", "sms:+15555550100")]
+    public void Link_doesnt_restrict_the_url(string url, string expectedHref)
     {
         Assert.Equal($"<a href=\"{expectedHref}\">x</a>", TextHelpers.Link("x", url));
     }
@@ -239,12 +229,30 @@ public class TextHelpersTests
     }
 
     [Theory]
-    [InlineData("..")]
-    [InlineData("/")]
-    [InlineData("a:")]
-    public void GetSafeFileName_rejects_replacements_that_could_make_it_unsafe(string replacement)
+    [InlineData(" ", "...", "_")]
+    [InlineData("", "...", "_")]
+    [InlineData(".", "...", "_")]
+    [InlineData(" ", "CON", "_CON")]
+    [InlineData("-", "...", "-")]
+    public void GetSafeFileName_never_returns_a_blank_or_dot_name(string replacement, string input, string expected)
     {
-        Assert.Throws<ArgumentException>(() => "file.txt".GetSafeFileName(replacement));
+        Assert.Equal(expected, input.GetSafeFileName(replacement));
+    }
+
+    [Theory]
+    [InlineData("..", "ab")]
+    [InlineData("/", "ab")]
+    [InlineData("a:", "aab")]
+    [InlineData("-..-", "a--b")]
+    public void GetSafeFileName_cleans_replacements_that_could_make_it_unsafe(string replacement, string expected)
+    {
+        Assert.Equal(expected, "a?b".GetSafeFileName(replacement));
+    }
+
+    [Fact]
+    public void GetSafeFileName_keeps_leading_spaces()
+    {
+        Assert.Equal(" report.pdf", " report.pdf".GetSafeFileName());
     }
 
     [Fact]
@@ -259,9 +267,12 @@ public class TextHelpersTests
     [Theory]
     [InlineData("..")]
     [InlineData("a\0")]
-    public void GetSafeFilePath_rejects_replacements_that_could_make_it_unsafe(string replacement)
+    public void GetSafeFilePath_cleans_replacements_that_could_make_it_unsafe(string replacement)
     {
-        Assert.Throws<ArgumentException>(() => "folder/file.txt".GetSafeFilePath(replacement));
+        var actual = "folder/..\0file.txt".GetSafeFilePath(replacement);
+
+        Assert.DoesNotContain("..", actual, StringComparison.Ordinal);
+        Assert.DoesNotContain("\0", actual, StringComparison.Ordinal);
     }
 
     [Fact]

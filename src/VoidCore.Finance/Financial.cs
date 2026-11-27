@@ -12,7 +12,8 @@ public static class Financial
 
         var growth = Math.Pow(1 + (double)interestRatePerPeriod, numberOfPeriods);
 
-        if (!double.IsFinite(growth) || growth >= (double)decimal.MaxValue || (growth <= 0 && numberOfPeriods != 0))
+        // A growth too close to zero converts to a decimal 0, which every caller would then divide by.
+        if (!double.IsFinite(growth) || growth >= (double)decimal.MaxValue || (growth <= 0 && numberOfPeriods != 0) || (decimal)growth == 0)
         {
             throw new ArgumentOutOfRangeException(nameof(numberOfPeriods), "The interest rate and number of periods are too large or small to calculate.");
         }
@@ -86,9 +87,17 @@ public static class Financial
 
         var netPresentValue = 0.0m;
 
-        for (var i = 0; i < cashFlows.Length; i++)
+        try
         {
-            netPresentValue += cashFlows[i] / GrowthFactor(interestRatePerPeriod, i + 1);
+            for (var i = 0; i < cashFlows.Length; i++)
+            {
+                netPresentValue += cashFlows[i] / GrowthFactor(interestRatePerPeriod, i + 1);
+            }
+        }
+        catch (OverflowException)
+        {
+            // Dividing by a growth close to zero (a rate near -100%) overflows.
+            throw new ArgumentOutOfRangeException(nameof(interestRatePerPeriod), interestRatePerPeriod, "The interest rate and cash flows are too large or small to calculate.");
         }
 
         return netPresentValue;
@@ -157,7 +166,15 @@ public static class Financial
         {
             num = 1 + interestRatePerPeriod;
         }
-        return -(futureValue + (payment * num * ((pow - 1) / interestRatePerPeriod))) / pow;
+        try
+        {
+            return -(futureValue + (payment * num * ((pow - 1) / interestRatePerPeriod))) / pow;
+        }
+        catch (OverflowException)
+        {
+            // Dividing by a growth close to zero (a rate near -100%) overflows.
+            throw new ArgumentOutOfRangeException(nameof(interestRatePerPeriod), interestRatePerPeriod, "The interest rate, payment, and number of periods are too large or small to calculate.");
+        }
     }
 
     /// <summary>

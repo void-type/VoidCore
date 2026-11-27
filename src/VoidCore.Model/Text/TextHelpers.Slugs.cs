@@ -28,19 +28,7 @@ public static partial class TextHelpers
             return string.Empty;
         }
 
-        var output = Transliterate(phrase.RemoveAccents().ToLowerInvariant());
-
-        // Remove all special characters
-        output = NotAlphaNumericSpaceHyphen().Replace(output, "");
-
-        // Replace repeat spaces with a single space
-        output = MultipleSpaces().Replace(output, " ").Trim();
-
-        // Replace all spaces with hyphen
-        output = SingleSpace().Replace(output, "-");
-
-        // Replace repeat hyphens with a single hyphen, and remove them from the ends
-        output = MultipleHyphens().Replace(output, "-").Trim('-');
+        var output = Collapse(phrase.RemoveAccents().ToLowerInvariant());
 
         // Shorten if needed
         if (maxLength.HasValue && output.Length > maxLength)
@@ -67,20 +55,62 @@ public static partial class TextHelpers
         return output;
     }
 
-    // Letters that don't decompose into a base letter and an accent, so RemoveAccents leaves them for the special character filter to drop.
-    private static string Transliterate(string text)
+    // Keeps ASCII letters and digits, and the transliteration of letters that have no accent to remove. Runs of whitespace and hyphens
+    // become one hyphen, and special characters are dropped. No hyphen starts or ends the result. A single pass, so it can't backtrack
+    // or time out on any input.
+    private static string Collapse(string text)
     {
-        return text
-            .Replace("ß", "ss", StringComparison.Ordinal)
-            .Replace("æ", "ae", StringComparison.Ordinal)
-            .Replace("œ", "oe", StringComparison.Ordinal)
-            .Replace("ø", "o", StringComparison.Ordinal)
-            .Replace("ł", "l", StringComparison.Ordinal)
-            .Replace("đ", "d", StringComparison.Ordinal)
-            .Replace("ð", "d", StringComparison.Ordinal)
-            .Replace("þ", "th", StringComparison.Ordinal)
-            .Replace("ħ", "h", StringComparison.Ordinal)
-            .Replace("ı", "i", StringComparison.Ordinal);
+        var builder = new StringBuilder(text.Length);
+        var pendingHyphen = false;
+
+        foreach (var c in text)
+        {
+            var transliterated = char.IsAscii(c) ? null : Transliterate(c);
+
+            if (transliterated is not null || char.IsAsciiLetterOrDigit(c))
+            {
+                if (pendingHyphen && builder.Length > 0)
+                {
+                    builder.Append('-');
+                }
+
+                pendingHyphen = false;
+
+                if (transliterated is null)
+                {
+                    builder.Append(c);
+                }
+                else
+                {
+                    builder.Append(transliterated);
+                }
+            }
+            else if (c == '-' || char.IsWhiteSpace(c))
+            {
+                pendingHyphen = true;
+            }
+        }
+
+        return builder.ToString();
+    }
+
+    // Lowercase letters that don't decompose into a base letter and an accent, so RemoveAccents leaves them alone. Returns null for any other character.
+    private static string? Transliterate(char c)
+    {
+        return c switch
+        {
+            'ß' => "ss",
+            'æ' => "ae",
+            'œ' => "oe",
+            'þ' => "th",
+            'ø' => "o",
+            'ł' => "l",
+            'đ' => "d",
+            'ð' => "d",
+            'ħ' => "h",
+            'ı' => "i",
+            _ => null,
+        };
     }
 
     /// <summary>

@@ -14,36 +14,42 @@ public static class HealthCheckEndpointExtensions
 {
     private static readonly JsonSerializerOptions _jsonOptions = new(JsonSerializerDefaults.Web)
     {
-        WriteIndented = true
+        WriteIndented = true,
     };
 
     /// <summary>
-    /// Maps the health check endpoint. Returns 200 when healthy or degraded and 503 when unhealthy. The JSON body
-    /// always includes the overall status and each check's name, status, and duration.
+    /// Maps the health check endpoint. Returns 200 when healthy or degraded and 503 when unhealthy. The JSON body always includes the
+    /// overall status and each check's name, status, and duration. Register the checks themselves with the framework's
+    /// <c>services.AddHealthChecks().AddCheck(...)</c>. To customize beyond this, map your own with <c>MapHealthChecks</c> and use
+    /// <see cref="WriteResponseAsync(HttpContext, HealthReport)"/> as the <c>ResponseWriter</c>.
     /// </summary>
     /// <param name="endpoints">This endpoint route builder</param>
     /// <param name="pattern">The route pattern of the endpoint</param>
-    /// <param name="includeDetails">Also include each check's description and exception message. These can expose server and database
-    /// details (a failed SQL connection message, for example), so enable this only when the endpoint is reachable only by trusted
-    /// monitors, for example by requiring authorization or a private host.</param>
+    /// <param name="includeDetails">Decides for each request whether to also include each check's description and exception message. These can
+    /// expose server and database details (a failed SQL connection message, for example), so by default they are never included. For example,
+    /// to show them to authenticated users only: <c>context =&gt; context.User.Identity?.IsAuthenticated == true</c></param>
     /// <returns>The endpoint convention builder for further configuration.</returns>
-    public static IEndpointConventionBuilder MapHealthEndpoint(this IEndpointRouteBuilder endpoints, string pattern = "/health", bool includeDetails = false)
+    public static IEndpointConventionBuilder MapHealthEndpoint(this IEndpointRouteBuilder endpoints, string pattern = "/health", Func<HttpContext, bool>? includeDetails = null)
     {
+        endpoints.EnsureNotNull();
+
         return endpoints.MapHealthChecks(pattern, new()
         {
-            ResponseWriter = (context, report) => WriteResponseAsync(context, report, includeDetails)
+            ResponseWriter = includeDetails is null
+                ? WriteResponseAsync
+                : (context, report) => WriteResponseAsync(context, report, includeDetails(context)),
         });
     }
 
     /// <summary>
-    /// Writes the health report as JSON with the overall status and the result of each check, including each check's description and
-    /// exception message.
+    /// Writes the health report as JSON with the overall status and the name, status, and duration of each check. Descriptions and
+    /// exception messages are not included.
     /// </summary>
     /// <param name="context">The HTTP context to write to</param>
     /// <param name="report">The report to write</param>
     public static Task WriteResponseAsync(HttpContext context, HealthReport report)
     {
-        return WriteResponseAsync(context, report, true);
+        return WriteResponseAsync(context, report, includeDetails: false);
     }
 
     /// <summary>
@@ -61,11 +67,11 @@ public static class HealthCheckEndpointExtensions
         {
             status = report.Status.ToString(),
             totalDurationMs = (long)report.TotalDuration.TotalMilliseconds,
-            checks = report.Entries.Select(x => CreateCheck(x.Key, x.Value, includeDetails))
+            checks = report.Entries.Select(x => CreateCheck(x.Key, x.Value, includeDetails)),
         };
 
         context.Response.ContentType = "application/json; charset=utf-8";
-        return context.Response.WriteAsync(JsonSerializer.Serialize(body, _jsonOptions));
+        return context.Response.WriteAsync(JsonSerializer.Serialize(body, _jsonOptions), context.RequestAborted);
     }
 
     private static Dictionary<string, object?> CreateCheck(string name, HealthReportEntry entry, bool includeDetails)

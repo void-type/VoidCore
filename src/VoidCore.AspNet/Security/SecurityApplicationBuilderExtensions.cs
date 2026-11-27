@@ -49,8 +49,8 @@ public static partial class SecurityApplicationBuilderExtensions
     /// See https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Reporting-Endpoints for more information.
     /// </summary>
     /// <param name="app">This IApplicationBuilder</param>
-    /// <param name="endpoints">Dictionary mapping endpoint names to the absolute URL reports are sent to. A name can have only one URL.
-    /// Names use lowercase letters, digits, and _ - . *
+    /// <param name="endpoints">Dictionary mapping endpoint names to the URL reports are sent to. A name can have only one URL. The URL can be
+    /// absolute or relative to the page (such as "/csp-reports"), but browsers only send reports to secure (https) endpoints. Names use lowercase letters, digits, and _ - . *
     /// Example: { "csp-endpoint": "https://example.com/csp-reports" }</param>
     /// <returns>The ApplicationBuilder for chaining.</returns>
     /// <exception cref="ArgumentException">An endpoint name or URL is invalid</exception>
@@ -65,9 +65,10 @@ public static partial class SecurityApplicationBuilderExtensions
                 throw new ArgumentException($"'{name}' is not a valid reporting endpoint name. Use lowercase letters, digits, and _ - . *", nameof(endpoints));
             }
 
-            if (!Uri.TryCreate(url, UriKind.Absolute, out _) || url.Contains('"', StringComparison.Ordinal) || url.Contains('\\', StringComparison.Ordinal))
+            // The value is a quoted structured field string, so only printable ASCII without quotes or backslashes is allowed. Other characters must be percent-encoded.
+            if (!Uri.IsWellFormedUriString(url, UriKind.RelativeOrAbsolute) || url.Any(c => c is < ' ' or > '~' or '"' or '\\'))
             {
-                throw new ArgumentException($"The URL for reporting endpoint '{name}' must be an absolute URL without quotes or backslashes.", nameof(endpoints));
+                throw new ArgumentException($"The URL for reporting endpoint '{name}' must be a valid, percent-encoded absolute or relative URL.", nameof(endpoints));
             }
         }
 

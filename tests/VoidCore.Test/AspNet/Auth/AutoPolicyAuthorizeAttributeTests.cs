@@ -26,12 +26,23 @@ public class AutoPolicyAuthorizeAttributeTests
     }
 
     [Fact]
+    public void Attribute_suffix_is_not_part_of_the_policy_name()
+    {
+        Assert.Equal("Tester", new TesterOnlyAttribute().Policy);
+        Assert.Equal("Reviewer", new ReviewerAttribute().Policy);
+    }
+
+    [Fact]
     public void Attribute_without_a_name_before_the_suffix_is_rejected_instead_of_using_the_default_policy()
     {
         Assert.Throws<InvalidOperationException>(() => new Only());
+        Assert.Throws<InvalidOperationException>(() => new OnlyAttribute());
     }
 
     private class TesterOnly : AutoPolicyAuthorizeAttribute { }
+    private class TesterOnlyAttribute : AutoPolicyAuthorizeAttribute { }
+    private class ReviewerAttribute : AutoPolicyAuthorizeAttribute { }
+    private class OnlyAttribute : AutoPolicyAuthorizeAttribute { }
     private class ReadOnlyUser : AutoPolicyAuthorizeAttribute { }
     private class ReadOnlyUsersOnly : AutoPolicyAuthorizeAttribute { }
     private class Auditoronly : AutoPolicyAuthorizeAttribute { }

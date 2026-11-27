@@ -11,9 +11,21 @@ public class TextHelpersHardeningTests
     [InlineData("a - b -", "a-b")]
     [InlineData("-hello- ", "hello")]
     [InlineData("--", "")]
+    [InlineData("Salt & Pepper!  (to taste)", "salt-pepper-to-taste")]
+    [InlineData("a\t-\n&-b", "a-b")]
+    [InlineData("foo!bar", "foobar")]
+    [InlineData("日本語", "")]
     public void Slugify_transliterates_letters_without_accents_and_trims_hyphens(string input, string expected)
     {
         Assert.Equal(expected, input.Slugify());
+    }
+
+    [Fact]
+    public void Slugify_handles_large_input_without_throwing()
+    {
+        var input = string.Concat(Enumerable.Repeat("a !- ", 200_000));
+
+        Assert.StartsWith("a-a-a", input.Slugify(), StringComparison.Ordinal);
     }
 
     [Fact]
