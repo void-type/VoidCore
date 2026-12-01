@@ -12,7 +12,9 @@ dotnet add package VoidCore.AspNet
 
 VoidCore.AspNet is an ASP.NET implementation of VoidCore.Model. It includes helpers for configuring a web application:
 
-* Active Directory group authorization via Windows authentication.
+* Active Directory group authorization via Windows authentication, and role policies built from configuration (`AddAuthorizationPoliciesFromSettings`).
+* Authorization by default: `AddFallbackAuthorizationPolicy` requires an authenticated user (or a named policy) for every endpoint that doesn't have its own `[Authorize]` or `[AllowAnonymous]`, including controllers, minimal APIs, health checks and the SPA fallback. Call `UseAuthentication()` and `UseAuthorization()` between `UseRouting()` and `UseSpaEndpoints()`. Authentication itself (Windows, cookies, OpenID Connect) is yours to register. Static files served by `UseStaticFiles()` are not endpoints and stay public. Role policies from configuration are optional, so an app that only needs a signed-in user can skip them.
+* `AddApiAuthorizationStatusCodes` makes failed authorization under `/api` return 401 or 403 instead of the redirect to a sign-in page that cookie and OpenID Connect authentication send, which a SPA's fetch can't follow. It works with any authentication scheme.
 * HTTPS with redirection and HSTS headers.
 * Fluent CSP and X-Frame options header configuration.
 * Antiforgery for SPAs. A rejected request returns 400 and ASP.NET Core only logs why at Information, so to see failures in production, set the log level of the `Microsoft.AspNetCore.Mvc.ViewFeatures.Filters` category to `Information` in your app's logging configuration (for Serilog, a `MinimumLevel:Override` entry).
