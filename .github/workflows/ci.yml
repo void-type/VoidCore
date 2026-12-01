@@ -49,6 +49,13 @@ jobs:
         id: version
         run: echo "version=$(dotnet nbgv get-version -v NuGetPackageVersion)" >> "$GITHUB_OUTPUT"
 
+      # Lists the commits since the previous release tag. Needs the full history and tags that this job checked out.
+      - name: Generate release notes
+        shell: pwsh
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: ./build/releaseNotes.ps1 -Version $env:VERSION
+
       - name: Coverage summary
         if: ${{ !cancelled() }}
         shell: pwsh
@@ -61,6 +68,14 @@ jobs:
         with:
           name: dist
           path: artifacts/dist/*.nupkg
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload release notes
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-notes
+          path: artifacts/release-notes.md
           if-no-files-found: error
           retention-days: 14
 
@@ -92,6 +107,11 @@ jobs:
           name: dist
           path: dist
 
+      - uses: actions/download-artifact@v4
+        with:
+          name: release-notes
+          path: release-notes
+
       - name: NuGet login (trusted publishing)
         id: login
         uses: NuGet/login@v1
@@ -116,5 +136,5 @@ jobs:
               --repo "$GITHUB_REPOSITORY" \
               --target "$GITHUB_SHA" \
               --title "v$VERSION" \
-              --generate-notes
+              --notes-file release-notes/release-notes.md
           fi
