@@ -45,6 +45,7 @@ Interfaces for other common services that the domain can use. VoidCore relies on
 * ICurrentUserAccessor - obtain the current user, either by name only (synchronous) or with the policies they are authorized for (asynchronous).
 * Guards - extension methods to guard against null, empty string and collections, or write your own custom predicate.
 * Configuration - scan assemblies for dependencies, validate connection strings, register settings by naming convention.
+* TaskHelpers - `WhenAllAggregate` waits for many tasks like `Task.WhenAll`, but when tasks fail it throws an `AggregateException` with every failure, where `await Task.WhenAll(...)` only shows the first. Cancellation without a failure is thrown as the usual `OperationCanceledException`.
 
 ### Functional Extensions
 
