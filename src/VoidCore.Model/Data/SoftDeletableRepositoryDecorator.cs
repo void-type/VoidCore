@@ -25,7 +25,7 @@ public sealed class SoftDeletableRepositoryDecorator<T> : RepositoryDecoratorAbs
     /// <inheritdoc/>
     public override async Task Remove(T entity, CancellationToken cancellationToken)
     {
-        await SetDeleted(entity).ConfigureAwait(false);
+        SetDeleted(entity);
         await InnerRepository.Update(entity, cancellationToken).ConfigureAwait(false);
     }
 
@@ -36,15 +36,14 @@ public sealed class SoftDeletableRepositoryDecorator<T> : RepositoryDecoratorAbs
 
         foreach (var entity in entitiesList)
         {
-            await SetDeleted(entity).ConfigureAwait(false);
+            SetDeleted(entity);
         }
 
         await InnerRepository.UpdateRange(entitiesList, cancellationToken).ConfigureAwait(false);
     }
 
-    private async Task SetDeleted(ISoftDeletable entity)
+    private void SetDeleted(ISoftDeletable entity)
     {
-        var user = await _currentUserAccessor.GetUser().ConfigureAwait(false);
-        entity.SetSoftDeleted(_timeProvider.GetUtcNow(), user.Login);
+        entity.SetSoftDeleted(_timeProvider.GetUtcNow(), _currentUserAccessor.GetUserName());
     }
 }

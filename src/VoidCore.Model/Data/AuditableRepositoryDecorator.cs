@@ -25,7 +25,7 @@ public sealed class AuditableRepositoryDecorator<T> : RepositoryDecoratorAbstrac
     /// <inheritdoc/>
     public override async Task<T> Add(T entity, CancellationToken cancellationToken)
     {
-        await SetCreated(entity).ConfigureAwait(false);
+        SetCreated(entity);
         return await InnerRepository.Add(entity, cancellationToken).ConfigureAwait(false);
     }
 
@@ -36,7 +36,7 @@ public sealed class AuditableRepositoryDecorator<T> : RepositoryDecoratorAbstrac
 
         foreach (var entity in entitiesList)
         {
-            await SetCreated(entity).ConfigureAwait(false);
+            SetCreated(entity);
         }
 
         await InnerRepository.AddRange(entitiesList, cancellationToken).ConfigureAwait(false);
@@ -45,7 +45,7 @@ public sealed class AuditableRepositoryDecorator<T> : RepositoryDecoratorAbstrac
     /// <inheritdoc/>
     public override async Task Update(T entity, CancellationToken cancellationToken)
     {
-        await SetModified(entity).ConfigureAwait(false);
+        SetModified(entity);
         await InnerRepository.Update(entity, cancellationToken).ConfigureAwait(false);
     }
 
@@ -56,21 +56,19 @@ public sealed class AuditableRepositoryDecorator<T> : RepositoryDecoratorAbstrac
 
         foreach (var entity in entitiesList)
         {
-            await SetModified(entity).ConfigureAwait(false);
+            SetModified(entity);
         }
 
         await InnerRepository.UpdateRange(entitiesList, cancellationToken).ConfigureAwait(false);
     }
 
-    private async Task SetCreated(IAuditable entity)
+    private void SetCreated(IAuditable entity)
     {
-        var user = await _currentUserAccessor.GetUser().ConfigureAwait(false);
-        entity.SetAuditCreated(_timeProvider.GetUtcNow(), user.Login);
+        entity.SetAuditCreated(_timeProvider.GetUtcNow(), _currentUserAccessor.GetUserName());
     }
 
-    private async Task SetModified(IAuditable entity)
+    private void SetModified(IAuditable entity)
     {
-        var user = await _currentUserAccessor.GetUser().ConfigureAwait(false);
-        entity.SetAuditModified(_timeProvider.GetUtcNow(), user.Login);
+        entity.SetAuditModified(_timeProvider.GetUtcNow(), _currentUserAccessor.GetUserName());
     }
 }

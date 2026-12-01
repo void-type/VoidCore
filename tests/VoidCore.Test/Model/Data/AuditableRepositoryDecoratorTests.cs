@@ -112,8 +112,7 @@ public class AuditableRepositoryDecoratorTests
     private static ICurrentUserAccessor GetUserAccessor()
     {
         var currentUserAccessorMock = Substitute.For<ICurrentUserAccessor>();
-        currentUserAccessorMock.GetUser()
-            .Returns(new DomainUser("userName", []));
+        currentUserAccessorMock.GetUserName().Returns("userName");
         return currentUserAccessorMock;
     }
 

@@ -50,7 +50,7 @@ public class RepositoryDecoratorOrderTests
     private static ICurrentUserAccessor GetUserAccessor()
     {
         var accessor = Substitute.For<ICurrentUserAccessor>();
-        accessor.GetUser().Returns(new DomainUser("userName", []));
+        accessor.GetUserName().Returns("userName");
         return accessor;
     }
 
