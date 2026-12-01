@@ -156,7 +156,7 @@ public class AmortizationTests
     public void PaymentModificationMissedPayment()
     {
         // $1000 loan for 12 months at 5% annual interest with missed payment in month 3
-        var request = new AmortizationRequest(1000, 12, 0.05m / 12);
+        _ = new AmortizationRequest(1000, 12, 0.05m / 12);
         var standardPayment = Financial.Payment(0.05m / 12, 12, -1000);
         var requestWithModification = new AmortizationRequest(1000, 12, 0.05m / 12,
             [new AmortizationPaymentModification(3, -standardPayment)]);

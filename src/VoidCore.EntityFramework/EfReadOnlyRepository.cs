@@ -39,7 +39,7 @@ public class EfReadOnlyRepository<T> : IReadOnlyRepository<T> where T : class
     {
         return GetBaseQuery()
             .TagWith(GetTag(specification))
-            .ApplyEfSpecification(specification, true)
+            .ApplyEfSpecification(specification, countAll: true)
             .CountAsync(cancellationToken);
     }
 
@@ -80,7 +80,7 @@ public class EfReadOnlyRepository<T> : IReadOnlyRepository<T> where T : class
 
         var totalCount = await GetBaseQuery()
             .TagWith(GetTag(specification))
-            .ApplyEfSpecification(specification, true)
+            .ApplyEfSpecification(specification, countAll: true)
             .CountAsync(cancellationToken)
             .ConfigureAwait(false);
 

@@ -1,19 +1,19 @@
-﻿using VoidCore.Model.Guards;
+﻿using System.Globalization;
+using VoidCore.Model.Guards;
 
 namespace VoidCore.Model.Text;
 
 public static partial class TextHelpers
 {
     // Characters that are invalid in a file name on at least one platform, so a name is safe to move between Windows and Linux.
-    private static readonly char[] s_invalidFileNameChars = Path.GetInvalidFileNameChars()
+    private static readonly char[] _invalidFileNameChars = [.. Path.GetInvalidFileNameChars()
         .Concat(Enumerable.Range(0, 32).Select(i => (char)i))
         .Concat("<>:\"/\\|?*")
-        .Distinct()
-        .ToArray();
+        .Distinct()];
 
-    private static readonly HashSet<string> s_reservedFileNames = new(
+    private static readonly HashSet<string> _reservedFileNames = new(
         new[] { "CON", "PRN", "AUX", "NUL", "CONIN$", "CONOUT$" }
-            .Concat(Enumerable.Range(0, 10).SelectMany(i => new[] { $"COM{i}", $"LPT{i}" })),
+            .Concat(Enumerable.Range(0, 10).SelectMany(i => new[] { string.Create(CultureInfo.InvariantCulture, $"COM{i}"), string.Create(CultureInfo.InvariantCulture, $"LPT{i}") })),
         StringComparer.OrdinalIgnoreCase);
 
     /// <summary>
@@ -29,9 +29,9 @@ public static partial class TextHelpers
     public static string GetSafeFileName(this string fileName, string replacement = "_")
     {
         fileName.EnsureNotNull();
-        replacement = CleanReplacement(replacement.EnsureNotNull(), s_invalidFileNameChars);
+        replacement = CleanReplacement(replacement.EnsureNotNull(), _invalidFileNameChars);
 
-        var safeName = RemoveRepeatedDots(string.Join(replacement, fileName.Split(s_invalidFileNameChars)), replacement)
+        var safeName = RemoveRepeatedDots(string.Join(replacement, fileName.Split(_invalidFileNameChars)), replacement)
             .TrimEnd('.', ' ');
 
         // A blank or dots-only replacement would make an empty, whitespace, or "." name, so those fall back to an underscore.
@@ -49,7 +49,7 @@ public static partial class TextHelpers
 
         var stem = safeName.Split('.')[0].TrimEnd();
 
-        return s_reservedFileNames.Contains(stem)
+        return _reservedFileNames.Contains(stem)
             ? fallback + safeName
             : safeName;
     }

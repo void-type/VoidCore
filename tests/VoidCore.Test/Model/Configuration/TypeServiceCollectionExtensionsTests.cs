@@ -7,7 +7,7 @@ namespace VoidCore.Test.Model.Configuration;
 
 public class TypeServiceCollectionExtensionsTests
 {
-    private static readonly Assembly[] s_assemblies = [typeof(TypeServiceCollectionExtensionsTests).Assembly];
+    private static readonly Assembly[] _assemblies = [typeof(TypeServiceCollectionExtensionsTests).Assembly];
 
     [Theory]
     [InlineData(typeof(IMy<>))]
@@ -16,7 +16,7 @@ public class TypeServiceCollectionExtensionsTests
     {
         var services = new ServiceCollection();
 
-        services.AddServicesFromAssembliesAsBaseType(ServiceLifetime.Singleton, [openBaseType], s_assemblies);
+        services.AddServicesFromAssembliesAsBaseType(ServiceLifetime.Singleton, [openBaseType], _assemblies);
 
         // Registering a closed implementation against an open generic service type makes the provider throw.
         using var provider = services.BuildServiceProvider(new ServiceProviderOptions { ValidateOnBuild = true });
@@ -30,7 +30,7 @@ public class TypeServiceCollectionExtensionsTests
     {
         var services = new ServiceCollection();
 
-        services.AddServicesFromAssembliesAsBaseType(ServiceLifetime.Transient, [typeof(IMy)], s_assemblies);
+        services.AddServicesFromAssembliesAsBaseType(ServiceLifetime.Transient, [typeof(IMy)], _assemblies);
 
         using var provider = services.BuildServiceProvider();
 
@@ -41,6 +41,6 @@ public class TypeServiceCollectionExtensionsTests
     public void Unsupported_lifetimes_throw_NotSupportedException()
     {
         Assert.Throws<NotSupportedException>(() =>
-            new ServiceCollection().AddServicesFromAssembliesAsBaseType((ServiceLifetime)42, [typeof(IMy)], s_assemblies));
+            new ServiceCollection().AddServicesFromAssembliesAsBaseType((ServiceLifetime)42, [typeof(IMy)], _assemblies));
     }
 }

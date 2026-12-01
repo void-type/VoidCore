@@ -50,15 +50,14 @@ public static class Financial
         {
             return -presentValue;
         }
-        else if (interestRatePerPeriod == 0)
+
+        if (interestRatePerPeriod == 0)
         {
             return -(presentValue + (numberOfPeriods * payment));
         }
-        else
-        {
-            var pow = GrowthFactor(interestRatePerPeriod, numberOfPeriods);
-            return -((payment * (pow - 1) / interestRatePerPeriod) + (presentValue * pow));
-        }
+
+        var pow = GrowthFactor(interestRatePerPeriod, numberOfPeriods);
+        return -((payment * (pow - 1) / interestRatePerPeriod) + (presentValue * pow));
     }
 
     /// <summary>

@@ -117,7 +117,7 @@ public class ResultTests
                 }
             .Select(Task.FromResult);
 
-        var result = await Result.CombineAsync(results.ToArray());
+        var result = await Result.CombineAsync([.. results]);
 
         Assert.False(result.IsSuccess);
         Assert.True(result.IsFailed);
@@ -135,11 +135,42 @@ public class ResultTests
                 }
             .Select(Task.FromResult);
 
-        var result = await Result.CombineAsync(results.ToArray());
+        var result = await Result.CombineAsync([.. results]);
 
         Assert.True(result.IsSuccess);
         Assert.False(result.IsFailed);
         Assert.Empty(result.Failures);
+    }
+
+    [Fact]
+    public async Task Combine_extensions_enumerate_the_sequence_once()
+    {
+        var enumerations = 0;
+
+        IEnumerable<IResult> Results()
+        {
+            enumerations++;
+            yield return Result.Ok();
+            yield return Result.Fail(new Failure("oops"));
+        }
+
+        IEnumerable<Task<IResult>> Tasks()
+        {
+            enumerations++;
+            yield return Task.FromResult(Result.Ok());
+            yield return Task.FromResult(Result.Fail(new Failure("oops")));
+        }
+
+        var combined = Results().Combine();
+
+        Assert.True(combined.IsFailed);
+        Assert.Equal(1, enumerations);
+
+        enumerations = 0;
+        var combinedAsync = await Tasks().CombineAsync();
+
+        Assert.True(combinedAsync.IsFailed);
+        Assert.Equal(1, enumerations);
     }
 
     [Fact]

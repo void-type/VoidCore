@@ -39,7 +39,7 @@ public abstract class FallibleEventLoggerAbstract<TRequest, TResponse> : PostPro
         {
             ResponseLogMessages.Failures(Logger,
                 failuresList.Count,
-                string.Join(" ", failuresList.Select(failure => failure.Message)));
+                string.Join(' ', failuresList.Select(failure => failure.Message)));
         }
 
         base.OnFailure(request, failures);

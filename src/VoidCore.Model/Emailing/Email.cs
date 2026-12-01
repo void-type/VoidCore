@@ -19,9 +19,8 @@ public class Email
         Message = message.EnsureNotNull();
 
         // Copy so later changes to the caller's collection can't change who gets the email.
-        Recipients = recipients.EnsureNotNull()
-            .Select(recipient => EnsureRecipient(recipient, nameof(recipients)))
-            .ToArray();
+        Recipients = [.. recipients.EnsureNotNull()
+            .Select(recipient => EnsureRecipient(recipient, nameof(recipients)))];
     }
 
     /// <summary>

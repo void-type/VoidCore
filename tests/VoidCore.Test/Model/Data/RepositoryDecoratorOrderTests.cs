@@ -8,22 +8,22 @@ namespace VoidCore.Test.Model.Data;
 
 public class RepositoryDecoratorOrderTests
 {
-    private static readonly DateTimeOffset s_date = new(2001, 2, 12, 0, 0, 0, TimeSpan.Zero);
+    private static readonly DateTimeOffset _date = new(2001, 2, 12, 0, 0, 0, TimeSpan.Zero);
 
     [Fact]
     public async Task Soft_deleting_through_the_outer_soft_delete_decorator_also_records_the_modification()
     {
         var entity = new TrackedEntity();
         var repository = CreateInner()
-            .AddAuditability(new FakeTimeProvider(s_date), GetUserAccessor())
-            .AddSoftDeletability(new FakeTimeProvider(s_date), GetUserAccessor());
+            .AddAuditability(new FakeTimeProvider(_date), GetUserAccessor())
+            .AddSoftDeletability(new FakeTimeProvider(_date), GetUserAccessor());
 
         await repository.Remove(entity, default);
 
         Assert.True(entity.IsDeleted);
         Assert.Equal("userName", entity.DeletedBy);
         Assert.Equal("userName", entity.ModifiedBy);
-        Assert.Equal(s_date, entity.ModifiedOn);
+        Assert.Equal(_date, entity.ModifiedOn);
     }
 
     [Fact]
@@ -31,8 +31,8 @@ public class RepositoryDecoratorOrderTests
     {
         var entity = new TrackedEntity();
         var repository = CreateInner()
-            .AddSoftDeletability(new FakeTimeProvider(s_date), GetUserAccessor())
-            .AddAuditability(new FakeTimeProvider(s_date), GetUserAccessor());
+            .AddSoftDeletability(new FakeTimeProvider(_date), GetUserAccessor())
+            .AddAuditability(new FakeTimeProvider(_date), GetUserAccessor());
 
         await repository.Remove(entity, default);
 
@@ -50,7 +50,7 @@ public class RepositoryDecoratorOrderTests
     private static ICurrentUserAccessor GetUserAccessor()
     {
         var accessor = Substitute.For<ICurrentUserAccessor>();
-        accessor.GetUser().Returns(new DomainUser("userName", Array.Empty<string>()));
+        accessor.GetUser().Returns(new DomainUser("userName", []));
         return accessor;
     }
 

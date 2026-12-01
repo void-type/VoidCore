@@ -25,7 +25,7 @@ public static class TypeServiceCollectionExtensions
                 typeof (IEventHandler<,>),
                 typeof (IRequestLogger<>),
                 typeof (IRequestValidator<>),
-                typeof (IPostProcessor<,>)};
+                typeof (IPostProcessor<,>),};
 
         AddServicesFromAssemblies(services, lifetime, domainEventTypes, assembliesToScan);
     }

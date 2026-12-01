@@ -71,13 +71,13 @@ public static class RoutingApplicationBuilderExtensions
         return app.UseEndpoints(endpoints =>
         {
             endpoints.MapControllers();
-            endpoints.MapFallbackToController(s_spaFallbackPattern, "Index", "Home");
+            endpoints.MapFallbackToController(_spaFallbackPattern, "Index", "Home");
         });
     }
 
     // The default fallback pattern, {*path:nonfile}, that doesn't match "api" or anything under "api/". The empty default gives the
     // root path a value for the regex to check.
-    private static readonly string s_spaFallbackPattern = $"{{*path:nonfile:regex(^(?!{ApiRoutes.BasePath.Trim('/')}(/|$)).*)=}}";
+    private static readonly string _spaFallbackPattern = $"{{*path:nonfile:regex(^(?!{ApiRoutes.BasePath.Trim('/')}(/|$)).*)=}}";
 
     /// <summary>
     /// If AlwaysOn user agent is detected, we will return a simple response.
@@ -90,7 +90,7 @@ public static class RoutingApplicationBuilderExtensions
         {
             if (context.Request.Headers.UserAgent.ToString().EqualsIgnoreCase(userAgent))
             {
-                await context.Response.WriteAsync("Awake");
+                await context.Response.WriteAsync("Awake", context.RequestAborted);
                 return;
             }
 

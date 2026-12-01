@@ -36,7 +36,7 @@ public class FinanceBenchmarks
         {
             // Calculate a typical 30 year mortgage with modification
             var request = new AmortizationRequest(340000, 360, 0.045m / 12,
-                new[] { new AmortizationPaymentModification(6, 2000m) });
+                [new AmortizationPaymentModification(6, 2000m)]);
             AmortizationCalculator.Calculate(request);
         }
     }

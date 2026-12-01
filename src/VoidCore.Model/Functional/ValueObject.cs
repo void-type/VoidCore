@@ -1,5 +1,7 @@
 ﻿#nullable disable
 
+using System.Diagnostics.CodeAnalysis;
+
 namespace VoidCore.Model.Functional;
 
 /// <summary>
@@ -7,6 +9,7 @@ namespace VoidCore.Model.Functional;
 /// comparable components. All implementations of this class should have immutable equality components.
 /// These work best with immutable properties. Adapted from https://github.com/vkhorikov/CSharpFunctionalExtensions
 /// </summary>
+[SuppressMessage("Design", "MA0096:A class that implements IComparable<T> should also implement IEquatable<T>", Justification = "Derived types compare through Equals(object), so IEquatable<ValueObject> would add an overload nothing uses, and Sonar S4035 advises against it on an unsealed class.")]
 public abstract class ValueObject : IComparable, IComparable<ValueObject>
 {
     /// <summary>

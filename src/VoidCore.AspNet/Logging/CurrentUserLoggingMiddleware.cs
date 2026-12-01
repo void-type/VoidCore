@@ -37,11 +37,11 @@ public partial class CurrentUserLoggingMiddleware
 
         var user = await _currentUserAccessor.GetUser();
 
-        LogUser(user.Login, user.AuthorizedAs);
+        LogUser(_logger, user.Login, user.AuthorizedAs);
 
         await _next(context);
     }
 
     [LoggerMessage(0, LogLevel.Information, "User {Login} is authorized as {AuthorizedAs}.")]
-    private partial void LogUser(string login, IEnumerable<string> authorizedAs);
+    private static partial void LogUser(ILogger logger, string login, IEnumerable<string> authorizedAs);
 }

@@ -60,7 +60,7 @@ public static partial class SecurityApplicationBuilderExtensions
 
         foreach (var (name, url) in endpoints)
         {
-            if (!ReportingEndpointNameRegex().IsMatch(name))
+            if (!ReportingEndpointNameRegex.IsMatch(name))
             {
                 throw new ArgumentException($"'{name}' is not a valid reporting endpoint name. Use lowercase letters, digits, and _ - . *", nameof(endpoints));
             }
@@ -82,7 +82,7 @@ public static partial class SecurityApplicationBuilderExtensions
     }
 
     [GeneratedRegex("^[a-z*][a-z0-9_.*-]*$", RegexOptions.None, 1000)]
-    private static partial Regex ReportingEndpointNameRegex();
+    private static partial Regex ReportingEndpointNameRegex { get; }
 
     /// <summary>
     /// Set an X-Content-Type-Options header to nosniff on the HTTP response. Prevents browsers from sniffing MIME types and trying execute
@@ -94,7 +94,7 @@ public static partial class SecurityApplicationBuilderExtensions
     {
         return app.Use((context, next) =>
         {
-            context.Response.Headers["X-Content-Type-Options"] = "nosniff";
+            context.Response.Headers.XContentTypeOptions = "nosniff";
             return next();
         });
     }
@@ -111,7 +111,7 @@ public static partial class SecurityApplicationBuilderExtensions
 
         return app.Use((context, next) =>
         {
-            context.Response.Headers["X-Frame-Options"] = option;
+            context.Response.Headers.XFrameOptions = option;
             return next();
         });
     }

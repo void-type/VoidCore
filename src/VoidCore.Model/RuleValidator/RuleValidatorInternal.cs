@@ -7,7 +7,7 @@ namespace VoidCore.Model.RuleValidator;
 /// Internal logic for a custom rule-based request validator.
 /// </summary>
 /// <typeparam name="T">The type of entities to validate</typeparam>
-public class RuleValidatorInternal<T> : IRequestValidator<T>
+public sealed class RuleValidatorInternal<T> : IRequestValidator<T>
 {
     private readonly List<RuleBuilder<T>> _ruleBuilders = [];
 

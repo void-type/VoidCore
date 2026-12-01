@@ -17,7 +17,7 @@ public static partial class TextHelpers
         caption.EnsureNotNull();
         urlSegments.EnsureNotNull();
 
-        var url = string.Join("/", urlSegments);
+        var url = string.Join('/', urlSegments);
 
         return $"<a href=\"{WebUtility.HtmlEncode(url)}\">{WebUtility.HtmlEncode(caption)}</a>";
     }

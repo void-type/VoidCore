@@ -13,7 +13,7 @@ public class ItemSetTests
 
         var options = new PaginationOptions(2, 2);
 
-        var setPaged = new ItemSet<string>(new List<string>(), options);
+        var setPaged = new ItemSet<string>([], options);
         Assert.Equal(0, setPaged.Count);
     }
 

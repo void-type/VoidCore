@@ -3,7 +3,7 @@
 /// <summary>
 /// A fluent builder for configuring allowed workflow transitions.
 /// </summary>
-public class ProgrammaticWorkflowOptionsBuilder<TState, TCommand>
+public sealed class ProgrammaticWorkflowOptionsBuilder<TState, TCommand>
 {
     internal ProgrammaticWorkflowOptionsBuilder() { }
 

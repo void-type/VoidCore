@@ -46,7 +46,7 @@ public class GetWebClientInfoTests
 
         Assert.Equal("AppName", appInfo.ApplicationName);
         Assert.Equal("UserName", appInfo.User.Login);
-        Assert.Equal(new[] { "policy1", "policy2" }, appInfo.User.AuthorizedAs);
+        Assert.Equal(["policy1", "policy2"], appInfo.User.AuthorizedAs);
         Assert.Equal("header-name", appInfo.AntiforgeryTokenHeaderName);
         Assert.Equal("request-token", appInfo.AntiforgeryToken);
     }

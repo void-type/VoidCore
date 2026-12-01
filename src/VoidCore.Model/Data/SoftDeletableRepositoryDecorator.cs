@@ -5,7 +5,7 @@ namespace VoidCore.Model.Data;
 /// <summary>
 /// A decorator of a generic repository that soft deletes an entity rather than fully deleting from persistence.
 /// </summary>
-public class SoftDeletableRepositoryDecorator<T> : RepositoryDecoratorAbstract<T> where T : class, ISoftDeletable
+public sealed class SoftDeletableRepositoryDecorator<T> : RepositoryDecoratorAbstract<T> where T : class, ISoftDeletable
 {
     private readonly TimeProvider _timeProvider;
     private readonly ICurrentUserAccessor _currentUserAccessor;

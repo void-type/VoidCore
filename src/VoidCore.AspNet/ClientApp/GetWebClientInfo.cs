@@ -64,12 +64,12 @@ public static class GetWebClientInfo
     /// Request for GetWebClientInfo handler
     /// </summary>
     [SuppressMessage("Major Code Smell", "S2094:Classes should not be empty", Justification = "Request type for an event with no parameters.")]
-    public class Request { }
+    public class Request;
 
     /// <summary>
     /// Information for bootstrapping a web client.
     /// </summary>
-    public class WebClientInfo
+    public sealed class WebClientInfo
     {
         internal WebClientInfo(string applicationName, string antiforgeryToken, string antiforgeryTokenHeaderName, DomainUser user)
         {

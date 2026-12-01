@@ -80,7 +80,7 @@ public static class HttpResponder
 
         var file = result.Value;
 
-        if (!s_contentTypeProvider.TryGetContentType(file.Name, out var contentType) || !IsSafeToDisplayInline(contentType))
+        if (!_contentTypeProvider.TryGetContentType(file.Name, out var contentType) || !IsSafeToDisplayInline(contentType))
         {
             return Download(file);
         }
@@ -88,7 +88,7 @@ public static class HttpResponder
         return new FileContentResult(file.Content.AsBytes, contentType);
     }
 
-    private static readonly FileExtensionContentTypeProvider s_contentTypeProvider = new();
+    private static readonly FileExtensionContentTypeProvider _contentTypeProvider = new();
 
     private static bool IsSafeToDisplayInline(string contentType)
     {
@@ -102,7 +102,7 @@ public static class HttpResponder
     {
         return new FileContentResult(file.Content.AsBytes, "application/octet-stream")
         {
-            FileDownloadName = file.Name
+            FileDownloadName = file.Name,
         };
     }
 

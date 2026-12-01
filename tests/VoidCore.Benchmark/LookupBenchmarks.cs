@@ -21,14 +21,11 @@ public class LookupBenchmarks
         var people = faker
             .Generate(NumberOfPeople);
 
-        IdsToFind = people
+        IdsToFind = [.. people
             .Take(NumberOfPeople)
-            .Select(x => x.Id)
-            .ToList();
+            .Select(x => x.Id)];
 
-        People = people
-            .OrderBy(x => Guid.NewGuid())
-            .ToList();
+        People = [.. people.OrderBy(x => Guid.NewGuid())];
     }
 
     [Benchmark]
@@ -60,8 +57,8 @@ public class LookupBenchmarks
 
         foreach (var id in IdsToFind)
         {
-            var a = hashSet.TryGetValue(new Person { Id = id }, out var s);
-            var f = s?.FirstName;
+            _ = hashSet.TryGetValue(new Person { Id = id }, out var s);
+            _ = s?.FirstName;
         }
     }
 

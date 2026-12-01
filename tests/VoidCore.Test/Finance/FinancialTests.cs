@@ -127,7 +127,7 @@ public class FinancialTests
     public void GrowthThatShrinksToNothingThrowsInsteadOfDividingByZero()
     {
         Assert.Throws<ArgumentOutOfRangeException>(() => Financial.PresentValue(-0.99m, 30, 100));
-        Assert.Throws<ArgumentOutOfRangeException>(() => Financial.NetPresentValue(-0.99m, Enumerable.Repeat(100m, 25).ToArray()));
+        Assert.Throws<ArgumentOutOfRangeException>(() => Financial.NetPresentValue(-0.99m, [.. Enumerable.Repeat(100m, 25)]));
     }
 
     [Fact]

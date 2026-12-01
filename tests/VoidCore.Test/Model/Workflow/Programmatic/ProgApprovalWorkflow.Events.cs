@@ -8,7 +8,7 @@ namespace VoidCore.Test.Model.Workflow.Programmatic;
 /// </summary>
 public partial class ProgApprovalWorkflow
 {
-    private static readonly IReadOnlyList<string> _approverNames = new List<string> { "John", "Joe" };
+    private static readonly IReadOnlyList<string> _approverNames = ["John", "Joe"];
 
     public IResult<ProgApprovalWorkflowState> OnRequestApprovals(ProgApprovalWorkflowRequest request)
     {

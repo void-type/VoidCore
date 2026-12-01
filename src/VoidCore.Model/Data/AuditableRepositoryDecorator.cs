@@ -5,7 +5,7 @@ namespace VoidCore.Model.Data;
 /// <summary>
 /// A decorator of a generic repository that updates the audit information on a persisted entity upon creation or modification.
 /// </summary>
-public class AuditableRepositoryDecorator<T> : RepositoryDecoratorAbstract<T> where T : class, IAuditable
+public sealed class AuditableRepositoryDecorator<T> : RepositoryDecoratorAbstract<T> where T : class, IAuditable
 {
     private readonly ICurrentUserAccessor _currentUserAccessor;
     private readonly TimeProvider _timeProvider;

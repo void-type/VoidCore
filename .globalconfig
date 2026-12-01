@@ -8,6 +8,8 @@ is_global = true
 dotnet_diagnostic.IDE0005.severity = warning
 # IDE0060: Remove unused parameter
 dotnet_diagnostic.IDE0060.severity = warning
+# IDE1006: Naming rule violations. The naming rules are in .editorconfig, and this makes them fail the build instead of only showing in the IDE
+dotnet_diagnostic.IDE1006.severity = warning
 
 # Async
 # MA0004: Use ConfigureAwait(false) in library code. Disabled for VoidCore.AspNet in its csproj, since ASP.NET Core has no synchronization context.
@@ -16,6 +18,8 @@ dotnet_diagnostic.MA0004.severity = warning
 dotnet_diagnostic.RCS1229.severity = warning
 # CA2016: Forward the 'CancellationToken' parameter to methods
 dotnet_diagnostic.CA2016.severity = warning
+# MA0040: Use an overload with a CancellationToken, such as HttpContext.RequestAborted
+dotnet_diagnostic.MA0040.severity = warning
 
 # Code metrics and dead-code analysis
 dotnet_diagnostic.CA1501.severity = warning
@@ -31,5 +35,8 @@ dotnet_diagnostic.CA1716.severity = none
 dotnet_diagnostic.MA0006.severity = none
 # MA0016: Prefer collection abstractions (would change public API)
 dotnet_diagnostic.MA0016.severity = none
-# MA0096: IComparable<T> should implement IEquatable<T> (Sonar S4035 advises against it on unsealed ValueObject)
-dotnet_diagnostic.MA0096.severity = none
+# MA0053: Seal classes that nothing outside the assembly can inherit (such as public types with internal constructors). Public classes
+# with a public or protected constructor stay unsealed so apps can customize them. This is the rule's default, so it is set here to document the intent.
+MA0053.public_class_should_be_sealed = false
+# MA0197: <inheritdoc /> on a type (such as an event handler base) is how the docs are shared on purpose
+dotnet_diagnostic.MA0197.severity = none

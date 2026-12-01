@@ -8,7 +8,7 @@ namespace VoidCore.Test.Model.Data;
 
 public class SoftDeletableRepositoryDecorator
 {
-    private static readonly DateTimeOffset s_date = new(2001, 2, 12, 0, 0, 0, TimeSpan.Zero);
+    private static readonly DateTimeOffset _date = new(2001, 2, 12, 0, 0, 0, TimeSpan.Zero);
 
     [Fact]
     public async Task Soft_delete_entity_sets_DeletedOn_and_IsDeleted()
@@ -17,12 +17,12 @@ public class SoftDeletableRepositoryDecorator
 
         var repoMock = GetRepoMock();
 
-        var decoratedRepo = repoMock.AddSoftDeletability(new FakeTimeProvider(s_date), GetUserAccessor());
+        var decoratedRepo = repoMock.AddSoftDeletability(new FakeTimeProvider(_date), GetUserAccessor());
 
         await decoratedRepo.Remove(entity, default);
 
         Assert.Equal("userName", entity.DeletedBy);
-        Assert.Equal(s_date, entity.DeletedOn);
+        Assert.Equal(_date, entity.DeletedOn);
         Assert.Equal(TimeSpan.Zero, entity.DeletedOn!.Value.Offset);
         Assert.True(entity.IsDeleted);
 
@@ -36,12 +36,12 @@ public class SoftDeletableRepositoryDecorator
 
         var repoMock = GetRepoMock();
 
-        var decoratedRepo = repoMock.AddSoftDeletability(new FakeTimeProvider(s_date), GetUserAccessor());
+        var decoratedRepo = repoMock.AddSoftDeletability(new FakeTimeProvider(_date), GetUserAccessor());
 
         await decoratedRepo.RemoveRange(entities, default);
 
         Assert.Equal("userName", entities[0].DeletedBy);
-        Assert.Equal(s_date, entities[0].DeletedOn);
+        Assert.Equal(_date, entities[0].DeletedOn);
         Assert.True(entities[0].IsDeleted);
 
         await repoMock.Received(1).UpdateRange(Arg.Any<List<TestEntity>>(), Arg.Any<CancellationToken>());
@@ -61,7 +61,7 @@ public class SoftDeletableRepositoryDecorator
     {
         var currentUserAccessorMock = Substitute.For<ICurrentUserAccessor>();
         currentUserAccessorMock.GetUser()
-            .Returns(new DomainUser("userName", Array.Empty<string>()));
+            .Returns(new DomainUser("userName", []));
         return currentUserAccessorMock;
     }
 

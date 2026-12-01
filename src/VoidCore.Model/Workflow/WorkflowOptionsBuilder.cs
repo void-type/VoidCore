@@ -3,7 +3,7 @@
 /// <summary>
 /// A fluent builder for configuring allowed workflow transitions.
 /// </summary>
-public class WorkflowOptionsBuilder<TState, TCommand>
+public sealed class WorkflowOptionsBuilder<TState, TCommand>
     where TState : Enum
     where TCommand : Enum
 {

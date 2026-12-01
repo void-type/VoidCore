@@ -27,7 +27,7 @@ internal sealed class ResultInternal
         IsFailed = false;
     }
 
-    public IEnumerable<IFailure> Failures { get; } = Array.Empty<IFailure>();
+    public IEnumerable<IFailure> Failures { get; } = [];
     public bool IsFailed { get; }
     public bool IsSuccess => !IsFailed;
 }

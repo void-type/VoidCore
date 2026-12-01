@@ -50,7 +50,7 @@ public class WebCurrentUserAccessor : ICurrentUserAccessor
 
         foreach (var policy in policies.Select(p => p.Key))
         {
-            var result = await _authorizationService.AuthorizeAsync(currentUser, null, policy);
+            var result = await _authorizationService.AuthorizeAsync(currentUser, resource: null, policy);
 
             if (result.Succeeded)
             {
