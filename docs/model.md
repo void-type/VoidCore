@@ -484,6 +484,25 @@ createPersonRequest.Validate(validator =>
 });
 ```
 
+To check every item of a collection, use `CreateRuleForEach`. The rule fails once for each item in error, so a UI can mark every row in error instead of only the first. The rule builder works on an item: `InvalidWhen`, `ExceptWhen` and extensions like `InvalidWhenNullOrWhiteSpace` take an item. The failure builder takes the item and, optionally, its index. A null collection passes. It is available in validator classes and in the builder action.
+
+```csharp
+class CreateOrderValidator : RuleValidatorAbstract<Order>
+{
+    public CreateOrderValidator()
+    {
+        // The UI handle names the line so the UI can mark it.
+        CreateRuleForEach(order => order.Lines, line => new Failure("Quantity is required.", $"lines-{line.Id}-quantity"))
+            .InvalidWhen(line => line.Quantity is null);
+
+        // With the index of the item in the collection.
+        CreateRuleForEach(order => order.Lines, (line, index) => new Failure($"Line {index + 1} needs a note.", $"lines[{index}]"))
+            .InvalidWhenNullOrWhiteSpace(line => line.Note)
+            .ExceptWhen(line => line.IsGift);
+    }
+}
+```
+
 ### Event Request Loggers and Post Processors
 
 Request loggers fire before validators and handlers. They log information about the request before the other parts of the pipeline have a chance to throw an exception.

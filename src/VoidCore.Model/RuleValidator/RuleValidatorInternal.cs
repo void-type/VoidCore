@@ -1,5 +1,6 @@
 ﻿using VoidCore.Model.Events;
 using VoidCore.Model.Functional;
+using VoidCore.Model.Guards;
 
 namespace VoidCore.Model.RuleValidator;
 
@@ -9,7 +10,7 @@ namespace VoidCore.Model.RuleValidator;
 /// <typeparam name="T">The type of entities to validate</typeparam>
 public sealed class RuleValidatorInternal<T> : IRequestValidator<T>
 {
-    private readonly List<RuleBuilder<T>> _ruleBuilders = [];
+    private readonly List<IRuleSource<T>> _ruleSources = [];
 
     internal RuleValidatorInternal()
     {
@@ -18,8 +19,8 @@ public sealed class RuleValidatorInternal<T> : IRequestValidator<T>
     /// <inheritdoc/>
     public IResult<T> Validate(T request)
     {
-        return _ruleBuilders
-            .Select(builder => builder.Build().Run(request))
+        return _ruleSources
+            .Select(source => source.Build().Run(request))
             .Combine()
             .Select(() => request);
     }
@@ -32,7 +33,7 @@ public sealed class RuleValidatorInternal<T> : IRequestValidator<T>
     public IRuleBuilder<T> CreateRule(Func<T, IFailure> failureBuilder)
     {
         var rule = new RuleBuilder<T>(failureBuilder);
-        _ruleBuilders.Add(rule);
+        _ruleSources.Add(rule);
         return rule;
     }
 
@@ -55,5 +56,40 @@ public sealed class RuleValidatorInternal<T> : IRequestValidator<T>
     public IRuleBuilder<T> CreateRule(string errorMessage, string? uiHandle = null)
     {
         return CreateRule(_ => new Failure(errorMessage, uiHandle));
+    }
+
+    /// <summary>
+    /// Create a new rule that checks each item of a collection in this request. The rule fails once for every item that is in
+    /// error, so a UI can mark every item in error instead of only the first. The returned rule builder works on an item, so
+    /// <c>InvalidWhen</c> and <c>ExceptWhen</c> take an item and the extensions like <c>InvalidWhenNullOrWhiteSpace</c> select from an item.
+    /// </summary>
+    /// <typeparam name="TItem">The type of item in the collection</typeparam>
+    /// <param name="items">Selects the collection to check. A null collection has no items and passes.</param>
+    /// <param name="failureBuilder">A builder function for the failure to give for an item in error and its index in the collection.</param>
+    /// <returns>A rule builder for an item to continue building this rule</returns>
+    public IRuleBuilder<TItem> CreateRuleForEach<TItem>(Func<T, IEnumerable<TItem>?> items, Func<TItem, int, IFailure> failureBuilder)
+    {
+        items.EnsureNotNull();
+        failureBuilder.EnsureNotNull();
+
+        var rule = new ForEachRuleBuilder<T, TItem>(items, failureBuilder);
+        _ruleSources.Add(rule);
+        return rule;
+    }
+
+    /// <summary>
+    /// Create a new rule that checks each item of a collection in this request. The rule fails once for every item that is in
+    /// error, so a UI can mark every item in error instead of only the first. The returned rule builder works on an item, so
+    /// <c>InvalidWhen</c> and <c>ExceptWhen</c> take an item and the extensions like <c>InvalidWhenNullOrWhiteSpace</c> select from an item.
+    /// </summary>
+    /// <typeparam name="TItem">The type of item in the collection</typeparam>
+    /// <param name="items">Selects the collection to check. A null collection has no items and passes.</param>
+    /// <param name="failureBuilder">A builder function for the failure to give for an item in error.</param>
+    /// <returns>A rule builder for an item to continue building this rule</returns>
+    public IRuleBuilder<TItem> CreateRuleForEach<TItem>(Func<T, IEnumerable<TItem>?> items, Func<TItem, IFailure> failureBuilder)
+    {
+        failureBuilder.EnsureNotNull();
+
+        return CreateRuleForEach(items, (item, _) => failureBuilder(item));
     }
 }

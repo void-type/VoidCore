@@ -255,6 +255,143 @@ public class RuleValidatorTests
         Assert.True(result.Failures.Any());
     }
 
+    [Fact]
+    public void CreateRuleForEach_fails_once_for_every_item_in_error()
+    {
+        var order = new Order("o", [new(1, 1, "a"), new(2, null, "b"), new(3, 0, "c"), new(4, null, "d")]);
+
+        var result = order.Validate(validator =>
+        {
+            validator.CreateRuleForEach(o => o.Lines, line => new Failure("Quantity is required.", $"lines-{line.Id}-quantity"))
+                .InvalidWhen(line => line.Quantity is null);
+        });
+
+        Assert.True(result.IsFailed);
+        Assert.Equal(["lines-2-quantity", "lines-4-quantity"], result.Failures.Select(f => f.UiHandle));
+        Assert.All(result.Failures, f => Assert.Equal("Quantity is required.", f.Message));
+    }
+
+    [Fact]
+    public void CreateRuleForEach_passes_the_index_of_the_item_in_error()
+    {
+        var order = new Order("o", [new(10, 1, "a"), new(20, null, "b"), new(30, 1, "c"), new(40, null, "d")]);
+
+        var result = order.Validate(validator =>
+        {
+            validator.CreateRuleForEach(o => o.Lines, (line, index) => new Failure($"Line {index + 1} needs a quantity.", $"lines[{index}]"))
+                .InvalidWhen(line => line.Quantity is null);
+        });
+
+        Assert.Equal(["Line 2 needs a quantity.", "Line 4 needs a quantity."], result.Failures.Select(f => f.Message));
+        Assert.Equal(["lines[1]", "lines[3]"], result.Failures.Select(f => f.UiHandle));
+    }
+
+    [Fact]
+    public void CreateRuleForEach_passes_when_every_item_is_valid_or_there_are_no_items()
+    {
+        void Configure(RuleValidatorInternal<Order> validator)
+        {
+            validator.CreateRuleForEach(o => o.Lines, line => new Failure("Quantity is required.", $"lines-{line.Id}"))
+                .InvalidWhen(line => line.Quantity is null);
+        }
+
+        Assert.True(new Order("o", [new(1, 1, "a"), new(2, 5, "b")]).Validate(Configure).IsSuccess);
+        Assert.True(new Order("o", []).Validate(Configure).IsSuccess);
+        Assert.True(new Order("o", null).Validate(Configure).IsSuccess);
+    }
+
+    [Fact]
+    public void CreateRuleForEach_invalid_conditions_are_ORd_and_suppress_conditions_apply_per_item()
+    {
+        var order = new Order("o", [new(1, null, "skip"), new(2, 0, "a"), new(3, null, "b"), new(4, 5, "c")]);
+
+        var result = order.Validate(validator =>
+        {
+            validator.CreateRuleForEach(o => o.Lines, line => new Failure("Quantity must be 1 or greater.", $"lines-{line.Id}"))
+                .InvalidWhen(line => line.Quantity is null)
+                .InvalidWhen(line => line.Quantity <= 0)
+                .ExceptWhen(line => line.Note == "skip");
+        });
+
+        Assert.Equal(["lines-2", "lines-3"], result.Failures.Select(f => f.UiHandle));
+    }
+
+    [Fact]
+    public void CreateRuleForEach_works_with_the_rule_builder_extensions_on_the_item()
+    {
+        var order = new Order("o", [new(1, 1, "ok"), new(2, 1, " "), new(3, 1, null)]);
+
+        var result = order.Validate(validator =>
+        {
+            validator.CreateRuleForEach(o => o.Lines, line => new Failure("Note is required.", $"lines-{line.Id}-note"))
+                .InvalidWhenNullOrWhiteSpace(line => line.Note!);
+        });
+
+        Assert.Equal(["lines-2-note", "lines-3-note"], result.Failures.Select(f => f.UiHandle));
+    }
+
+    [Fact]
+    public void CreateRuleForEach_failures_combine_with_other_rules_in_rule_order()
+    {
+        var order = new Order(string.Empty, [new(1, null, "a"), new(2, null, "b")]);
+
+        var result = order.Validate(validator =>
+        {
+            validator.CreateRule("Name is required.", "name")
+                .InvalidWhenNullOrWhiteSpace(o => o.Name);
+
+            validator.CreateRuleForEach(o => o.Lines, line => new Failure("Quantity is required.", $"lines-{line.Id}"))
+                .InvalidWhen(line => line.Quantity is null);
+
+            validator.CreateRule("Lines are required.", "lines")
+                .InvalidWhen(o => o.Lines is null or { Count: 0 });
+        });
+
+        Assert.Equal(["name", "lines-1", "lines-2"], result.Failures.Select(f => f.UiHandle));
+    }
+
+    [Fact]
+    public void CreateRuleForEach_can_be_used_from_a_validator_class_and_the_validator_is_reusable()
+    {
+        var validator = new OrderLinesValidator();
+
+        var first = validator.Validate(new Order("o", [new(1, null, "a"), new(2, 1, "b")]));
+        var second = validator.Validate(new Order("o", [new(3, 1, "a"), new(4, null, "b")]));
+        var third = validator.Validate(new Order("o", [new(5, 1, "a")]));
+
+        Assert.Equal(["lines-1-quantity"], first.Failures.Select(f => f.UiHandle));
+        Assert.Equal(["lines-4-quantity"], second.Failures.Select(f => f.UiHandle));
+        Assert.True(third.IsSuccess);
+    }
+
+    [Fact]
+    public void CreateRuleForEach_validates_its_arguments()
+    {
+        var order = new Order("o", []);
+
+        Assert.Throws<ArgumentNullException>(() => order.Validate(validator =>
+            validator.CreateRuleForEach<OrderLine>(null!, line => new Failure("x", "x"))));
+
+        Assert.Throws<ArgumentNullException>(() => order.Validate(validator =>
+            validator.CreateRuleForEach(o => o.Lines, (Func<OrderLine, IFailure>)null!)));
+
+        Assert.Throws<ArgumentNullException>(() => order.Validate(validator =>
+            validator.CreateRuleForEach(o => o.Lines, (Func<OrderLine, int, IFailure>)null!)));
+    }
+
+    private sealed record OrderLine(int Id, int? Quantity, string? Note);
+
+    private sealed record Order(string Name, List<OrderLine>? Lines);
+
+    private sealed class OrderLinesValidator : RuleValidatorAbstract<Order>
+    {
+        public OrderLinesValidator()
+        {
+            CreateRuleForEach(order => order.Lines, line => new Failure("Quantity is required.", $"lines-{line.Id}-quantity"))
+                .InvalidWhen(line => line.Quantity is null);
+        }
+    }
+
     private class Entity
     {
         public Entity(string stringProperty)

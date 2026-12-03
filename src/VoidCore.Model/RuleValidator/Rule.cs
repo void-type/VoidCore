@@ -6,7 +6,7 @@ namespace VoidCore.Model.RuleValidator;
 /// A rule for validating a request.
 /// </summary>
 /// <typeparam name="T">The type of request to validate.</typeparam>
-internal sealed class Rule<T>
+internal sealed class Rule<T> : IRule<T>
 {
     private readonly Func<T, IFailure> _failureBuilder;
     private readonly IReadOnlyList<Func<T, bool>> _invalidConditions;
@@ -29,7 +29,7 @@ internal sealed class Rule<T>
     /// Run this rule to validate the request.
     /// </summary>
     /// <param name="request"></param>
-    internal IResult Run(T request)
+    public IResult Run(T request)
     {
         return !IsSuppressed(request) && IsInvalid(request) ?
             Result.Fail(_failureBuilder(request)) :

@@ -61,6 +61,7 @@ These break compilation or change behavior that an app and its clients depend on
 
 * `ApiControllerBase` in `VoidCore.AspNet.Routing`, the base class for API controllers. It applies `[ApiController]` and lists the `ValidationProblemDetails` 400 and `ProblemDetails` 500 responses for OpenAPI. See "Recommended app changes".
 * `TaskHelpers.WhenAllAggregate` in `VoidCore.Model.Threading`. It waits for many tasks like `Task.WhenAll`, but when tasks fail it throws an `AggregateException` with every failure, where `await Task.WhenAll(...)` only rethrows the first. It has generic and non-generic versions, takes the tasks inline or as any array or sequence (`params IEnumerable`), and returns `T[]`.
+* `CreateRuleForEach` on `RuleValidatorAbstract` and the validator builder in `VoidCore.Model.RuleValidator`. It checks each item of a collection and fails once for every item in error, so a UI can mark every item instead of only the first. See [Model](model.md).
 
 ### Dependency versions
 
