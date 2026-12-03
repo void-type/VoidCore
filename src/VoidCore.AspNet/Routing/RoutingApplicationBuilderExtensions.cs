@@ -20,8 +20,9 @@ public static class RoutingApplicationBuilderExtensions
     /// Exceptions under /api are returned as a 500 <see cref="ProblemDetails"/> (application/problem+json) written by the framework's
     /// <see cref="IProblemDetailsService"/>, so register it with <c>services.AddProblemDetails()</c> and customize it there, for example
     /// with <c>CustomizeProblemDetails</c>. In development the response describes the exception. The exception is always logged by the
-    /// framework. Other API status codes are returned verbatim, even if empty, unless the controller uses [ApiController], which adds
-    /// ProblemDetails bodies.
+    /// framework. A controller action needs <see cref="ApiControllerAttribute"/> for its exception to get this body (derive from
+    /// <see cref="ApiControllerBase"/>); without it the response is an empty 500. Other API status codes are returned verbatim, even if
+    /// empty, unless the controller uses [ApiController], which adds ProblemDetails bodies.
     /// </summary>
     /// <param name="app">This IApplicationBuilder</param>
     /// <param name="environment">The hosting environment</param>

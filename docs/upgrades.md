@@ -6,14 +6,14 @@ Notes for upgrading between major versions of VoidCore.
 
 This is a major release with breaking changes. Recompile everything that depends on VoidCore, and work through "Do these first".
 
-The biggest change is to the API conventions. VoidCore now builds on the framework's own pieces instead of custom ones: API controllers are expected to use `[ApiController]`, and errors that aren't domain failures use `ProblemDetails` (`application/problem+json`) instead of a custom `UserMessage`. Unhandled exceptions under `/api` are already returned as a `ProblemDetails` 500 with no opt-in, so **consumer frontends must handle a `ProblemDetails` response for 500s**. Adopting `[ApiController]` adds the same shape for 400s that can't be bound. See "Recommended app changes" for the steps. The rest of the breaking changes are smaller and mostly came out of enabling stricter analyzers.
+The biggest change is to the API conventions. VoidCore now builds on the framework's own pieces instead of custom ones: API controllers are expected to use `[ApiController]`, and errors that aren't domain failures use `ProblemDetails` (`application/problem+json`) instead of a custom `UserMessage`. Unhandled exceptions under `/api` are returned as a `ProblemDetails` 500 once `AddProblemDetails()` is registered, with one catch: a controller needs `[ApiController]` (derive from `ApiControllerBase`) for that. A controller without it returns a 500 with an empty body, and an exception outside a controller action is always a `ProblemDetails`. **Consumer frontends must handle a `ProblemDetails` response for 500s**, and should treat a 500 with no JSON body as a generic server error. Adopting `[ApiController]` adds the same shape for 400s that can't be bound. See "Recommended app changes" for the steps. The rest of the breaking changes are smaller and mostly came out of enabling stricter analyzers.
 
 ### Do these first
 
 These break compilation or change behavior that an app and its clients depend on.
 
 1. **Replace `services.AddApiExceptionFilter()` with `services.AddProblemDetails()`.** `UseSpaExceptionPage` now uses the framework's exception handler and throws at startup if `AddProblemDetails()` isn't registered.
-2. **Update clients that read `message` from a 500 response.** An unhandled exception under `/api` is now a `application/problem+json` `ProblemDetails` (`status`, `title`, `type`, `traceId`), not a `UserMessage`. This applies even if you don't adopt `[ApiController]`. Show the `title` and include the `traceId` so a user can report it.
+2. **Update clients that read `message` from a 500 response.** An unhandled exception under `/api` is now a `application/problem+json` `ProblemDetails` (`status`, `title`, `type`, `traceId`), not a `UserMessage`. A controller needs `[ApiController]` for this, so derive your API controllers from `ApiControllerBase` (see "Recommended app changes"). A controller without it returns a 500 with an empty body: the framework's MVC problem details writer claims every controller endpoint but writes nothing without `[ApiController]`. Show the `title` and include the `traceId` so a user can report it, and show a generic message when there is no JSON body.
 3. **Change `ApiRouteAttribute.BasePath` to `ApiRoutes.BasePath`** (and `ApiRouteAttribute.IsApiRequest` to `ApiRoutes.IsApiRequest`). `ApiRouteAttribute` is removed.
 4. **`MapHealthEndpoint()` no longer returns each check's description and exception message.** Monitors that read `description` or `error` from the JSON body stop seeing them. See the health endpoint note below to turn them back on, for example for authenticated users only.
 
@@ -59,6 +59,7 @@ These break compilation or change behavior that an app and its clients depend on
 
 ### Added
 
+* `ApiControllerBase` in `VoidCore.AspNet.Routing`, the base class for API controllers. It applies `[ApiController]` and lists the `ValidationProblemDetails` 400 and `ProblemDetails` 500 responses for OpenAPI. See "Recommended app changes".
 * `TaskHelpers.WhenAllAggregate` in `VoidCore.Model.Threading`. It waits for many tasks like `Task.WhenAll`, but when tasks fail it throws an `AggregateException` with every failure, where `await Task.WhenAll(...)` only rethrows the first. It has generic and non-generic versions, takes the tasks inline or as any array or sequence (`params IEnumerable`), and returns `T[]`.
 
 ### Dependency versions
@@ -84,14 +85,14 @@ Domain failures are not affected. `HttpResponder` returns them as a 400 with a b
 **Steps**
 
 1. Replace `services.AddApiExceptionFilter()` with `services.AddProblemDetails()`. Keep `services.AddControllers()`. Keep calling `UseSpaExceptionPage(env)` before routing: it now handles API exceptions.
-2. Add `[ApiController]` to the API controllers, or to a shared base class. Keep routing them under the shared prefix with `[Route(ApiRoutes.BasePath + "/recipes")]`: `[ApiController]` requires attribute routing and doesn't add the `/api` prefix. Controllers and `UseSpaExceptionPage`/`UseSpaEndpoints` must agree on the prefix, which is why `ApiRoutes.BasePath` (and `ApiRoutes.IsApiRequest`) stay in VoidCore.
+2. Derive the API controllers from `ApiControllerBase`. It applies `[ApiController]` and lists the `ValidationProblemDetails` 400 and `ProblemDetails` 500 responses for OpenAPI, so a new controller can't forget either. You can also add `[ApiController]` to your own base class, but a controller without it returns an empty 500 body. Keep routing the controllers under the shared prefix with `[Route(ApiRoutes.BasePath + "/recipes")]`: `[ApiController]` requires attribute routing and doesn't add the `/api` prefix. Controllers and `UseSpaExceptionPage`/`UseSpaEndpoints` must agree on the prefix, which is why `ApiRoutes.BasePath` (and `ApiRoutes.IsApiRequest`) stay in VoidCore.
 3. Remove `[FromBody]`, `[FromQuery]`, `[FromRoute]` and `[FromServices]` where the inferred source is what you want: complex types come from the body, registered services are injected, simple types come from the route or query string. Keep an attribute for anything else, for example a complex type from the query string.
 4. Update the client's API error handling to accept three response shapes:
    * A domain failure: 400 with `{ items: [{ message, uiHandle }, ...] }` (unchanged).
    * A binding or validation problem: 400 `application/problem+json` with `errors` (a map of field name to a list of messages). Show these next to the matching inputs when the field names line up. Field names in `errors` are the property path, for example `$.id` for a JSON type error. Always show `title` when there is no `errors`.
-   * An unhandled exception: 500 `application/problem+json` with a generic `title` and a `traceId`. Show the `title`, and include the `traceId` so a user can report it. Don't read `message` from a 500 anymore (this applies even without `[ApiController]`).
+   * An unhandled exception: 500 `application/problem+json` with a generic `title` and a `traceId`. Show the `title`, and include the `traceId` so a user can report it. Don't read `message` from a 500 anymore. A controller without `[ApiController]` returns an empty body, so also show a generic message when there is no JSON body.
 5. Decide whether to keep the default 400 for binding errors, or turn it off with `ConfigureApiBehaviorOptions(o => o.SuppressModelStateInvalidFilter = true)` and validate in your handlers. We recommend keeping it: without it, a bad body arrives as a `null` model.
-6. Check that your Swagger or OpenAPI `ProducesResponseType` attributes list the `ProblemDetails` 400 and 500 results where you want them documented.
+6. `ApiControllerBase` already lists the `ValidationProblemDetails` 400 and `ProblemDetails` 500 results for OpenAPI. An action's own `[ProducesResponseType]` for the same status code replaces the base's for that action, so an action that documents its domain failure 400 doesn't also list the problem details 400. The 400 still happens.
 
 **Tradeoff:** the wire now has two error shapes for 400: your `IItemSet<IFailure>` for domain failures, and `ProblemDetails` for requests that can't be bound. Clients only need to branch on `Content-Type` (`application/problem+json`).
 
