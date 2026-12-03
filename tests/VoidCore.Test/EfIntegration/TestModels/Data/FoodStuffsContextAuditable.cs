@@ -9,9 +9,9 @@ public class FoodStuffsContextAuditable : DbContext
     {
     }
 
-    public virtual DbSet<Category> Category { get; set; }
-    public virtual DbSet<CategoryRecipe> CategoryRecipe { get; set; }
-    public virtual DbSet<Recipe> Recipe { get; set; }
+    public virtual DbSet<Category> Category { get; set; } = null!;
+    public virtual DbSet<CategoryRecipe> CategoryRecipe { get; set; } = null!;
+    public virtual DbSet<Recipe> Recipe { get; set; } = null!;
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
