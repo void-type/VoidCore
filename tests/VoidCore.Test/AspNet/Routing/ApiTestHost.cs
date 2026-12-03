@@ -12,7 +12,7 @@ namespace VoidCore.Test.AspNet.Routing;
 /// </summary>
 internal static class ApiTestHost
 {
-    public static async Task<HttpClient> CreateClient(string environmentName = "Production", Action<IServiceCollection>? configureServices = null)
+    public static async Task<HttpClient> CreateClient(string environmentName = "Production", Action<IServiceCollection>? configureServices = null, bool configureBeforeControllers = false)
     {
         var host = await new HostBuilder()
             .ConfigureWebHost(webHost => webHost
@@ -20,8 +20,18 @@ internal static class ApiTestHost
                 .UseEnvironment(environmentName)
                 .ConfigureServices(services =>
                 {
+                    if (configureBeforeControllers)
+                    {
+                        configureServices?.Invoke(services);
+                    }
+
                     services.AddControllers().AddApplicationPart(typeof(ApiTestHost).Assembly);
                     services.AddRouting();
+
+                    if (configureBeforeControllers)
+                    {
+                        return;
+                    }
 
                     if (configureServices is null)
                     {

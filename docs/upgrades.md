@@ -12,7 +12,7 @@ The biggest change is to the API conventions. VoidCore now builds on the framewo
 
 These break compilation or change behavior that an app and its clients depend on.
 
-1. **Replace `services.AddApiExceptionFilter()` with `services.AddProblemDetails()`.** `UseSpaExceptionPage` now uses the framework's exception handler and throws at startup if `AddProblemDetails()` isn't registered.
+1. **Replace `services.AddApiExceptionFilter()` with `services.AddProblemDetails()`.** `UseSpaExceptionPage` now uses the framework's exception handler and throws at startup if `AddProblemDetails()` isn't registered. `services.AddApiProblemDetails()` registers it too and also tidies the 400 for requests that can't be bound (see "Recommended app changes").
 2. **Update clients that read `message` from a 500 response.** An unhandled exception under `/api` is now a `application/problem+json` `ProblemDetails` (`status`, `title`, `type`, `traceId`), not a `UserMessage`. A controller needs `[ApiController]` for this, so derive your API controllers from `ApiControllerBase` (see "Recommended app changes"). A controller without it returns a 500 with an empty body: the framework's MVC problem details writer claims every controller endpoint but writes nothing without `[ApiController]`. Show the `title` and include the `traceId` so a user can report it, and show a generic message when there is no JSON body.
 3. **Change `ApiRouteAttribute.BasePath` to `ApiRoutes.BasePath`** (and `ApiRouteAttribute.IsApiRequest` to `ApiRoutes.IsApiRequest`). `ApiRouteAttribute` is removed.
 4. **`MapHealthEndpoint()` no longer returns each check's description and exception message.** Monitors that read `description` or `error` from the JSON body stop seeing them. See the health endpoint note below to turn them back on, for example for authenticated users only.
@@ -61,6 +61,7 @@ These break compilation or change behavior that an app and its clients depend on
 
 * `ApiControllerBase` in `VoidCore.AspNet.Routing`, the base class for API controllers. It applies `[ApiController]` and lists the `ValidationProblemDetails` 400 and `ProblemDetails` 500 responses for OpenAPI. See "Recommended app changes".
 * `TaskHelpers.WhenAllAggregate` in `VoidCore.Model.Threading`. It waits for many tasks like `Task.WhenAll`, but when tasks fail it throws an `AggregateException` with every failure, where `await Task.WhenAll(...)` only rethrows the first. It has generic and non-generic versions, takes the tasks inline or as any array or sequence (`params IEnumerable`), and returns `T[]`.
+* `AddApiProblemDetails` in `VoidCore.AspNet.Routing`. It registers `AddProblemDetails()` and tidies the 400 `ValidationProblemDetails` for a request that can't be bound: it drops the repeated body parameter error and, outside development, replaces the JSON parser's messages (which name internal types) with generic ones. See "Recommended app changes".
 * `CreateRuleForEach` on `RuleValidatorAbstract` and the validator builder in `VoidCore.Model.RuleValidator`. It checks each item of a collection and fails once for every item in error, so a UI can mark every item instead of only the first. See [Model](model.md).
 
 ### Dependency versions
@@ -85,7 +86,7 @@ Domain failures are not affected. `HttpResponder` returns them as a 400 with a b
 
 **Steps**
 
-1. Replace `services.AddApiExceptionFilter()` with `services.AddProblemDetails()`. Keep `services.AddControllers()`. Keep calling `UseSpaExceptionPage(env)` before routing: it now handles API exceptions.
+1. Replace `services.AddApiExceptionFilter()` with `services.AddApiProblemDetails()`, or with the framework's `services.AddProblemDetails()` if you want the framework's default 400 text. `AddApiProblemDetails()` calls `AddProblemDetails()` (it takes the same optional configuration) and tidies the 400 `ValidationProblemDetails` for a request that can't be bound: an unreadable body no longer also reports that the body parameter (for example `request`) is required, and outside development the JSON parser's messages for `$` keys (which name internal types and positions) become "The value is not valid." or "The request body is not valid." The keys stay. Keep `services.AddControllers()`. Keep calling `UseSpaExceptionPage(env)` before routing: it now handles API exceptions.
 2. Derive the API controllers from `ApiControllerBase`. It applies `[ApiController]` and lists the `ValidationProblemDetails` 400 and `ProblemDetails` 500 responses for OpenAPI, so a new controller can't forget either. You can also add `[ApiController]` to your own base class, but a controller without it returns an empty 500 body. Keep routing the controllers under the shared prefix with `[Route(ApiRoutes.BasePath + "/recipes")]`: `[ApiController]` requires attribute routing and doesn't add the `/api` prefix. Controllers and `UseSpaExceptionPage`/`UseSpaEndpoints` must agree on the prefix, which is why `ApiRoutes.BasePath` (and `ApiRoutes.IsApiRequest`) stay in VoidCore.
 3. Remove `[FromBody]`, `[FromQuery]`, `[FromRoute]` and `[FromServices]` where the inferred source is what you want: complex types come from the body, registered services are injected, simple types come from the route or query string. Keep an attribute for anything else, for example a complex type from the query string.
 4. Update the client's API error handling to accept three response shapes:
@@ -94,6 +95,18 @@ Domain failures are not affected. `HttpResponder` returns them as a 400 with a b
    * An unhandled exception: 500 `application/problem+json` with a generic `title` and a `traceId`. Show the `title`, and include the `traceId` so a user can report it. Don't read `message` from a 500 anymore. A controller without `[ApiController]` returns an empty body, so also show a generic message when there is no JSON body.
 5. Decide whether to keep the default 400 for binding errors, or turn it off with `ConfigureApiBehaviorOptions(o => o.SuppressModelStateInvalidFilter = true)` and validate in your handlers. We recommend keeping it: without it, a bad body arrives as a `null` model.
 6. `ApiControllerBase` already lists the `ValidationProblemDetails` 400 and `ProblemDetails` 500 results for OpenAPI. An action's own `[ProducesResponseType]` for the same status code replaces the base's for that action, so an action that documents its domain failure 400 doesn't also list the problem details 400. The 400 still happens.
+
+**Things that catch apps out**
+
+These come from `[ApiController]` and the framework, not from VoidCore. Check your app and its client for each.
+
+* **A `null` query value becomes a 400.** Before, `?isActive=null` for a `bool?` or `int?` parameter set an invalid `ModelState` that nothing read, and the parameter was null. Now it is a 400 naming the parameter. This is common in generated API clients, which only omit `undefined` and send `null` as the text `null`, so a list page that always sends its filters can fail with a message like "The value 'null' is not valid." Omit null values from the query. The same goes for any other value that was invalid but ignored.
+* **An array of simple types is inferred as the body.** `int[] ids` on a GET is bound from the body under `[ApiController]`, so keep `[FromQuery]` on array parameters. Simple types like `int`, `bool` and `string` are inferred from the query or route.
+* **Non-nullable reference properties are required.** With nullable reference types enabled, a request record's `string Name` or `List<T> Items` is implicitly required: `null` or a missing property is a 400, while an empty string is accepted and reaches your validator. Declare a property nullable when your own validator should report it. Value types like `int` default to `0` with no error, so use `int?` when you need to tell missing from zero.
+* **A controller without `[ApiController]` returns an empty 500 body** for an unhandled exception. Derive from `ApiControllerBase`.
+* **The error text.** The `request` entry and the parser's messages described in step 1 are in the framework's default response. `AddApiProblemDetails()` tidies them.
+* **Generated clients.** Documenting the problem responses changes a generated client's error type to a union of your failure set and `ProblemDetails`. Code that annotates a response as `HttpResponse<T, IItemSetOfIFailure>` needs the wider type or `unknown`.
+* **A 404 or other error with no body from your code becomes a `ProblemDetails`** body. Check clients that expect an empty body.
 
 **Tradeoff:** the wire now has two error shapes for 400: your `IItemSet<IFailure>` for domain failures, and `ProblemDetails` for requests that can't be bound. Clients only need to branch on `Content-Type` (`application/problem+json`).
 
