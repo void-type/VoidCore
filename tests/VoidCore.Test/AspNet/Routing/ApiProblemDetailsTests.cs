@@ -149,6 +149,53 @@ public class ApiProblemDetailsTests
         Assert.Equal("tested", json.RootElement.GetProperty("app").GetString());
     }
 
+    [Fact]
+    public async Task A_file_upload_action_gets_requests_that_are_not_multipart()
+    {
+        using var client = await ApiTestHost.CreateClient(configureServices: _addApiProblemDetails);
+
+        // Without the setting, the SPA fallback turns each of these into a 404 before the action runs.
+        var json = await client.PostAsync(new Uri("/api/tidy-upload", UriKind.Relative), Json("{}"));
+        var text = await client.PostAsync(new Uri("/api/tidy-upload", UriKind.Relative), new StringContent("x", Encoding.UTF8, "text/plain"));
+        var none = await client.PostAsync(new Uri("/api/tidy-upload", UriKind.Relative), new StringContent(string.Empty));
+
+        foreach (var response in new[] { json, text, none })
+        {
+            Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+            Assert.Contains("File is required.", await response.Content.ReadAsStringAsync(), StringComparison.Ordinal);
+        }
+    }
+
+    [Fact]
+    public async Task A_multipart_upload_still_reaches_the_action_with_its_file_and_form_values()
+    {
+        using var client = await ApiTestHost.CreateClient(configureServices: _addApiProblemDetails);
+        using var content = new MultipartFormDataContent
+        {
+            { new ByteArrayContent([1, 2, 3]), "file", "a.txt" },
+            { new StringContent("now"), "timestamp" },
+        };
+
+        var response = await client.PostAsync(new Uri("/api/tidy-upload", UriKind.Relative), content);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal("a.txt 3 now", await response.Content.ReadAsStringAsync());
+    }
+
+    [Fact]
+    public async Task An_app_that_post_configures_the_constraint_back_on_gets_the_framework_behavior()
+    {
+        using var client = await ApiTestHost.CreateClient(configureServices: services =>
+        {
+            services.AddApiProblemDetails();
+            services.PostConfigure<ApiBehaviorOptions>(options => options.SuppressConsumesConstraintForFormFileParameters = false);
+        });
+
+        var response = await client.PostAsync(new Uri("/api/tidy-upload", UriKind.Relative), Json("{}"));
+
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+    }
+
     private static StringContent Json(string json) => new(json, Encoding.UTF8, "application/json");
 
     private static async Task<Dictionary<string, string[]>> PostForErrors(HttpClient client, string json)
@@ -185,4 +232,16 @@ public class TestTidyListApiController : ApiControllerBase
 {
     [HttpPost]
     public IActionResult Post(List<TidyRequest> requests) => Ok(requests);
+}
+
+[Route(ApiRoutes.BasePath + "/tidy-upload")]
+public class TestTidyUploadApiController : ApiControllerBase
+{
+    [HttpPost]
+    public IActionResult Post(IFormFile? file, [FromForm] string? timestamp)
+    {
+        return file is null
+            ? BadRequest(new { message = "File is required." })
+            : Ok($"{file.FileName} {file.Length} {timestamp}");
+    }
 }

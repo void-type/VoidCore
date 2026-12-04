@@ -21,7 +21,10 @@ public static class ApiProblemDetailsServiceCollectionExtensions
     /// "The value is not valid." or, for the whole body, "The request body is not valid." The parser messages name internal types and
     /// positions. The keys stay, so a client can still show the error next to the field, and the framework still logs the details.</item>
     /// </list>
-    /// Everything else, like the <c>errors</c> of properties that failed validation, is unchanged. It can be called before or after
+    /// Everything else, like the <c>errors</c> of properties that failed validation, is unchanged. It also lets a request with a content
+    /// type other than <c>multipart/form-data</c> reach an action with an <c>IFormFile</c> parameter, instead of the 404 that the SPA
+    /// fallback of <c>UseSpaEndpoints</c> would otherwise cause (see <c>SuppressConsumesConstraintForFormFileParameters</c>). It can be
+    /// called before or after
     /// <c>AddControllers()</c>, because it runs after the other configuration of <c>ApiBehaviorOptions</c>. To use your own
     /// <c>InvalidModelStateResponseFactory</c> instead, set it with <c>services.PostConfigure&lt;ApiBehaviorOptions&gt;(...)</c> after this call.
     /// </summary>

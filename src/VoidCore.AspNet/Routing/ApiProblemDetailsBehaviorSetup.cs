@@ -31,6 +31,11 @@ internal sealed class ApiProblemDetailsBehaviorSetup : IPostConfigureOptions<Api
     public void PostConfigure(string? name, ApiBehaviorOptions options)
     {
         options.InvalidModelStateResponseFactory = CreateResponse;
+
+        // An IFormFile parameter makes ApiController require multipart/form-data. Normally another content type gets a 415, but the SPA
+        // fallback that UseSpaEndpoints maps has no content type constraint, so the framework skips the 415 and the request gets a 404
+        // before the action runs. Let those requests reach the action so it can report the missing file itself.
+        options.SuppressConsumesConstraintForFormFileParameters = true;
     }
 
     private ObjectResult CreateResponse(ActionContext context)
