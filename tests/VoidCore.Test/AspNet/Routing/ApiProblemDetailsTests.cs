@@ -20,8 +20,8 @@ public class ApiProblemDetailsTests
 
         var errors = await PostForErrors(client, "{bad");
 
-        Assert.Equal(["$"], errors.Keys);
-        Assert.Equal(["The request body is not valid."], errors["$"]);
+        Assert.Equal([string.Empty], errors.Keys);
+        Assert.Equal(["The request body is not valid."], errors[string.Empty]);
     }
 
     [Fact]
@@ -35,8 +35,8 @@ public class ApiProblemDetailsTests
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.MediaType);
-        Assert.Equal(["$.id"], errors.Keys);
-        Assert.Equal(["The value is not valid."], errors["$.id"]);
+        Assert.Equal(["id"], errors.Keys);
+        Assert.Equal(["The value is not valid."], errors["id"]);
         Assert.DoesNotContain(nameof(TidyRequest), body, StringComparison.Ordinal);
         Assert.DoesNotContain("LineNumber", body, StringComparison.Ordinal);
     }
@@ -48,21 +48,33 @@ public class ApiProblemDetailsTests
 
         var errors = await PostForErrors(client, """{"id":"x","name":"a"}""");
 
-        Assert.Equal(["$.id"], errors.Keys);
-        Assert.Contains("TidyRequest", errors["$.id"].Single(), StringComparison.Ordinal);
+        Assert.Equal(["id"], errors.Keys);
+        Assert.Contains("TidyRequest", errors["id"].Single(), StringComparison.Ordinal);
     }
 
     [Theory]
     [InlineData("Production")]
     [InlineData("Development")]
-    public async Task Property_validation_errors_are_unchanged(string environmentName)
+    public async Task Property_validation_errors_keep_their_messages_and_use_camel_case_keys(string environmentName)
     {
         using var client = await ApiTestHost.CreateClient(environmentName, _addApiProblemDetails);
 
         var errors = await PostForErrors(client, """{"id":1,"name":null}""");
 
-        Assert.Equal(["Name"], errors.Keys);
-        Assert.Equal(["The Name field is required."], errors["Name"]);
+        Assert.Equal(["name"], errors.Keys);
+        Assert.Equal(["The Name field is required."], errors["name"]);
+    }
+
+    [Fact]
+    public async Task Keys_of_items_in_a_list_use_camel_case()
+    {
+        using var client = await ApiTestHost.CreateClient(configureServices: _addApiProblemDetails);
+
+        var response = await client.PostAsync(new Uri("/api/tidy-list", UriKind.Relative), Json("""[{"id":1,"name":null}]"""));
+        var errors = ReadErrors(await response.Content.ReadAsStringAsync());
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Equal(["[0].name"], errors.Keys);
     }
 
     [Fact]
@@ -110,8 +122,8 @@ public class ApiProblemDetailsTests
 
         var errors = await PostForErrors(client, "{bad");
 
-        Assert.Equal(["$"], errors.Keys);
-        Assert.Equal(["The request body is not valid."], errors["$"]);
+        Assert.Equal([string.Empty], errors.Keys);
+        Assert.Equal(["The request body is not valid."], errors[string.Empty]);
     }
 
     [Fact]

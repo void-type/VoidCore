@@ -1,15 +1,14 @@
-﻿using Microsoft.AspNetCore.Http;
-using Microsoft.AspNetCore.Mvc;
-using Microsoft.AspNetCore.Mvc.Infrastructure;
+﻿using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
-using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
 
 namespace VoidCore.AspNet.Routing;
 
 /// <summary>
-/// Replaces the response for a request that can't be bound with a tidier <see cref="ValidationProblemDetails"/>. It runs after every
+/// Replaces the response for a request that can't be bound with a tidier <see cref="ValidationProblemDetails"/>: the repeated body
+/// parameter error is dropped, parser messages are hidden outside development, and the keys of the errors are the names of the JSON
+/// properties (camelCase, without the <c>$.</c> path prefix). It runs after every
 /// other configuration of <see cref="ApiBehaviorOptions"/>, because MVC assigns its own default factory when MVC is added, and that
 /// can happen after <c>AddApiProblemDetails</c> is called.
 /// </summary>
@@ -40,19 +39,7 @@ internal sealed class ApiProblemDetailsBehaviorSetup : IPostConfigureOptions<Api
 
     private ObjectResult CreateResponse(ActionContext context)
     {
-        var modelState = Tidy(context);
-        var problemDetailsFactory = context.HttpContext.RequestServices.GetRequiredService<ProblemDetailsFactory>();
-        var problemDetails = problemDetailsFactory.CreateValidationProblemDetails(context.HttpContext, modelState);
-
-        // The same result the framework's default factory returns.
-        ObjectResult result = problemDetails.Status == StatusCodes.Status400BadRequest
-            ? new BadRequestObjectResult(problemDetails)
-            : new ObjectResult(problemDetails) { StatusCode = problemDetails.Status };
-
-        result.ContentTypes.Add("application/problem+json");
-        result.ContentTypes.Add("application/problem+xml");
-
-        return result;
+        return ValidationProblemResults.Create(context.HttpContext, Tidy(context));
     }
 
     private ModelStateDictionary Tidy(ActionContext context)
@@ -81,7 +68,7 @@ internal sealed class ApiProblemDetailsBehaviorSetup : IPostConfigureOptions<Api
 
             foreach (var error in entry!.Errors)
             {
-                tidy.AddModelError(key, GetMessage(key, error));
+                tidy.AddModelError(ValidationProblemResults.NormalizeKey(key), GetMessage(key, error));
             }
         }
 

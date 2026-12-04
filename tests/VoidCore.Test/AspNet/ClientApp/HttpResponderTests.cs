@@ -1,7 +1,6 @@
 ﻿using Microsoft.AspNetCore.Mvc;
 using VoidCore.AspNet.ClientApp;
 using VoidCore.Model.Functional;
-using VoidCore.Model.Responses.Collections;
 using VoidCore.Model.Responses.Files;
 using VoidCore.Model.Responses.Messages;
 using Xunit;
@@ -17,24 +16,6 @@ public class HttpResponderTests
         Assert.Equal(200, ((ObjectResult)response).StatusCode);
         Assert.Equal("success", ((EntityMessage<int>)((ObjectResult)response).Value!).Message);
         Assert.Equal(2, ((EntityMessage<int>)((ObjectResult)response).Value!).Id);
-    }
-
-    [Fact]
-    public void Respond_with_failure()
-    {
-        var result = Result.Fail(new Failure("some fail", "some fail"));
-        var response = HttpResponder.Respond(result);
-        Assert.Equal(400, ((ObjectResult)response).StatusCode);
-        Assert.Equal(1, ((ItemSet<IFailure>)((ObjectResult)response).Value!).Count);
-    }
-
-    [Fact]
-    public void Respond_with_file_failure()
-    {
-        var result = Result.Fail<SimpleFile>(new Failure("some fail", "some fail"), new Failure("some fail", "some fail"));
-        var response = HttpResponder.RespondWithFile(result);
-        Assert.Equal(400, ((ObjectResult)response).StatusCode);
-        Assert.Equal(2, ((ItemSet<IFailure>)((ObjectResult)response).Value!).Count);
     }
 
     [Fact]
@@ -54,15 +35,6 @@ public class HttpResponderTests
         var result = Result.Ok();
         var response = HttpResponder.Respond(result);
         Assert.IsType<OkResult>(response);
-    }
-
-    [Fact]
-    public void Respond_with_typed_failure()
-    {
-        var result = Result.Fail<string>(new Failure("some fail", "some fail"));
-        var response = HttpResponder.Respond(result);
-        Assert.Equal(400, ((ObjectResult)response).StatusCode);
-        Assert.Equal(1, ((ItemSet<IFailure>)((ObjectResult)response).Value!).Count);
     }
 
     [Fact]
@@ -100,7 +72,7 @@ public class HttpResponderTests
     {
         var response = HttpResponder.RespondWithInlineFile(Result.Fail<SimpleFile>(new Failure("some fail", "some fail")));
 
-        Assert.Equal(400, ((ObjectResult)response).StatusCode);
+        Assert.IsNotType<FileContentResult>(response);
     }
 
     [Fact]

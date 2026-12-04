@@ -2,7 +2,6 @@
 using Microsoft.AspNetCore.StaticFiles;
 using VoidCore.Model.Functional;
 using VoidCore.Model.Guards;
-using VoidCore.Model.Responses.Collections;
 using VoidCore.Model.Responses.Files;
 
 namespace VoidCore.AspNet.ClientApp;
@@ -13,7 +12,9 @@ namespace VoidCore.AspNet.ClientApp;
 public static class HttpResponder
 {
     /// <summary>
-    /// Create a ObjectResult based on pass or fail of the domain result. Returns the success value on success.
+    /// Create a result based on pass or fail of the domain result. Returns the success value on success. A failure is a 400
+    /// <see cref="ValidationProblemDetails"/> (<c>application/problem+json</c>) whose <c>errors</c> map each failure's UI handle to its messages,
+    /// the same shape the framework returns for a request that can't be bound.
     /// </summary>
     /// <param name="result">The domain result</param>
     /// <typeparam name="TSuccessValue">The type of success value in the result</typeparam>
@@ -106,9 +107,9 @@ public static class HttpResponder
         };
     }
 
-    private static ObjectResult Fail(IResult result)
+    private static ValidationFailureResult Fail(IResult result)
     {
-        return new ObjectResult(result.Failures.ToItemSet()) { StatusCode = 400 };
+        return new ValidationFailureResult(result.Failures.ToList());
     }
 
     // ObjectResult with a null value is turned into a 204 by ASP.NET, so use a real empty 200.
