@@ -21,8 +21,9 @@ public static class RoutingApplicationBuilderExtensions
     /// <see cref="IProblemDetailsService"/>, so register it with <c>services.AddProblemDetails()</c> and customize it there, for example
     /// with <c>CustomizeProblemDetails</c>. In development the response describes the exception. The exception is always logged by the
     /// framework. A controller action needs <see cref="ApiControllerAttribute"/> for its exception to get this body (derive from
-    /// <see cref="ApiControllerBase"/>); without it the response is an empty 500. Other API status codes are returned verbatim, even if
-    /// empty, unless the controller uses [ApiController], which adds ProblemDetails bodies.
+    /// <see cref="ApiControllerBase"/>); without it the response is an empty 500. Other API responses with an error status code and no
+    /// body, such as a request that matches no route, a 401 or a 403, also get a <see cref="ProblemDetails"/> body, so an API client never
+    /// has to handle an empty error.
     /// </summary>
     /// <param name="app">This IApplicationBuilder</param>
     /// <param name="environment">The hosting environment</param>
@@ -49,8 +50,12 @@ public static class RoutingApplicationBuilderExtensions
             app.UseWhen(IsPageRequest, pageBuilder => pageBuilder.UseExceptionHandler("/error/500"));
         }
 
-        // Handle page non-success status codes with empty bodies. API status codes are returned verbatim.
+        // Handle page non-success status codes with empty bodies.
         app.UseWhen(IsPageRequest, pageBuilder => pageBuilder.UseStatusCodePagesWithReExecute("/error/{0}"));
+
+        // Give API non-success status codes with empty bodies a ProblemDetails body, like the one a controller returns for
+        // NotFound(). They have no controller to write it: an unmatched route, a wrong method, or a 401 or 403 from authorization.
+        app.UseWhen(ApiRoutes.IsApiRequest, apiBuilder => apiBuilder.UseStatusCodePages());
 
         return app;
     }
@@ -61,8 +66,9 @@ public static class RoutingApplicationBuilderExtensions
     }
 
     /// <summary>
-    /// Map all SPA endpoint controllers. Requests under /api that don't match a controller aren't sent to the SPA, so they get the
-    /// framework's normal empty 404, including requests with the wrong method. Other unmatched requests fall back to
+    /// Map all SPA endpoint controllers. Requests under /api that don't match a controller aren't sent to the SPA, so they get a 404
+    /// <see cref="ProblemDetails"/> (written by <see cref="UseSpaExceptionPage"/>), including requests with the wrong method or an
+    /// unsupported content type, which the fallback endpoint turns into a 404 instead of a 405 or 415. Other unmatched requests fall back to
     /// HomeController.Index so client-side routes work.
     /// </summary>
     /// <param name="app">This IApplicationBuilder</param>

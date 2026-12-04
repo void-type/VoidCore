@@ -35,6 +35,32 @@ public class SpaPipelineTests
     }
 
     [Fact]
+    public async Task Unmatched_api_routes_return_a_not_found_problem_details_body()
+    {
+        using var client = await CreateClient();
+
+        var response = await client.GetAsync(new Uri("/api/typo", UriKind.Relative));
+        using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+        Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.MediaType);
+        Assert.Equal(404, json.RootElement.GetProperty("status").GetInt32());
+        Assert.Equal("Not Found", json.RootElement.GetProperty("title").GetString());
+        Assert.False(string.IsNullOrEmpty(json.RootElement.GetProperty("traceId").GetString()));
+    }
+
+    [Fact]
+    public async Task Unmatched_page_requests_for_a_missing_file_still_use_the_status_code_page()
+    {
+        using var client = await CreateClient();
+
+        var response = await client.GetAsync(new Uri("/missing-file.png", UriKind.Relative));
+
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+        Assert.NotEqual("application/problem+json", response.Content.Headers.ContentType?.MediaType);
+    }
+
+    [Fact]
     public async Task Api_paths_are_matched_case_insensitively()
     {
         using var client = await CreateClient();
