@@ -26,8 +26,9 @@ public static class HealthCheckEndpointExtensions
     /// <param name="endpoints">This endpoint route builder</param>
     /// <param name="pattern">The route pattern of the endpoint</param>
     /// <param name="includeDetails">Decides for each request whether to also include each check's description and exception message. These can
-    /// expose server and database details (a failed SQL connection message, for example), so by default they are never included. For example,
-    /// to show them to authenticated users only: <c>context =&gt; context.User.Identity?.IsAuthenticated == true</c></param>
+    /// expose server and database details (a failed SQL connection message, for example), so by default they are never included. Use
+    /// <see cref="HealthCheckDetails.AuthenticatedUsers"/> to show them to signed-in users only, <see cref="HealthCheckDetails.Everyone"/> for an
+    /// app without authentication, or your own function.</param>
     /// <returns>The endpoint convention builder for further configuration.</returns>
     public static IEndpointConventionBuilder MapHealthEndpoint(this IEndpointRouteBuilder endpoints, string pattern = "/health", Func<HttpContext, bool>? includeDetails = null)
     {

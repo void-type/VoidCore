@@ -7,6 +7,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Microsoft.Extensions.Hosting;
 using System.Net;
+using System.Security.Claims;
 using System.Text.Json;
 using VoidCore.AspNet.Health;
 using Xunit;
@@ -121,6 +122,26 @@ public class HealthCheckEndpointExtensionsTests
 
         Assert.Equal("Index failed", check.GetProperty("description").GetString());
         Assert.Equal("Server=secret", check.GetProperty("error").GetString());
+    }
+
+    [Fact]
+    public void The_authenticated_users_policy_includes_details_for_signed_in_users_only()
+    {
+        var signedIn = new DefaultHttpContext { User = new ClaimsPrincipal(new ClaimsIdentity("test")) };
+        var anonymous = new DefaultHttpContext();
+
+        Assert.True(HealthCheckDetails.AuthenticatedUsers(signedIn));
+        Assert.False(HealthCheckDetails.AuthenticatedUsers(anonymous));
+    }
+
+    [Fact]
+    public async Task The_everyone_policy_includes_details_for_anonymous_callers()
+    {
+        using var client = await CreateClient(endpoints => endpoints.MapHealthEndpoint(includeDetails: HealthCheckDetails.Everyone));
+
+        var response = await client.GetAsync(new Uri("/health", UriKind.Relative));
+
+        Assert.Contains("Server=secret", await response.Content.ReadAsStringAsync(), StringComparison.Ordinal);
     }
 
     private static HealthReport CreateReport()
