@@ -19,14 +19,19 @@ public static class ApiProblemDetailsServiceCollectionExtensions
     /// repeats the real one. When it is the only error, it stays.</item>
     /// <item>Outside development, the JSON parser's messages for keys under <c>$</c> (such as <c>$.id</c>) are replaced with
     /// "The value is not valid." or, for the whole body, "The request body is not valid." The parser messages name internal types and
-    /// positions. The keys stay, so a client can still show the error next to the field, and the framework still logs the details.</item>
+    /// positions. The keys of the errors are the names the client sends: the <c>$.</c> prefix of a JSON path is dropped (the body itself is the
+    /// empty key) and a member or parameter name is converted with the app's JSON naming policy (camelCase by default), so <c>Name</c> is
+    /// <c>name</c>. The framework still logs the details.</item>
     /// </list>
-    /// Everything else, like the <c>errors</c> of properties that failed validation, is unchanged. It also lets a request with a content
-    /// type other than <c>multipart/form-data</c> reach an action with an <c>IFormFile</c> parameter, instead of the 404 that the SPA
-    /// fallback of <c>UseSpaEndpoints</c> would otherwise cause (see <c>SuppressConsumesConstraintForFormFileParameters</c>). It can be
-    /// called before or after
-    /// <c>AddControllers()</c>, because it runs after the other configuration of <c>ApiBehaviorOptions</c>. To use your own
-    /// <c>InvalidModelStateResponseFactory</c> instead, set it with <c>services.PostConfigure&lt;ApiBehaviorOptions&gt;(...)</c> after this call.
+    /// Everything else, like the messages of properties that failed validation, is unchanged.
+    /// <para>
+    /// It also has a side effect that isn't about errors: it sets <c>SuppressConsumesConstraintForFormFileParameters</c>, so a request with a content
+    /// type other than <c>multipart/form-data</c> reaches an action with an <c>IFormFile</c> parameter, where the framework would answer 415,
+    /// instead of the 404 that the SPA fallback of <c>UseSpaEndpoints</c> would otherwise cause. To keep the framework's behavior, set it back
+    /// with <c>services.PostConfigure&lt;ApiBehaviorOptions&gt;(...)</c> after this call.
+    /// </para>
+    /// It can be called before or after <c>AddControllers()</c>, because it runs after the other configuration of <c>ApiBehaviorOptions</c>.
+    /// To use your own <c>InvalidModelStateResponseFactory</c> instead, set it the same way.
     /// </summary>
     /// <param name="services">This service collection</param>
     /// <param name="configure">Optional ProblemDetails configuration, the same as the framework's <c>AddProblemDetails(configure)</c>.</param>

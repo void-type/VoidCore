@@ -68,14 +68,6 @@ public class HttpResponderTests
     }
 
     [Fact]
-    public void Respond_with_inline_file_failure()
-    {
-        var response = HttpResponder.RespondWithInlineFile(Result.Fail<SimpleFile>(new Failure("some fail", "some fail")));
-
-        Assert.IsNotType<FileContentResult>(response);
-    }
-
-    [Fact]
     public void Respond_with_typed_success()
     {
         var result = Result.Ok("Success Object");

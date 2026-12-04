@@ -66,7 +66,7 @@ public class ApiProblemDetailsTests
     }
 
     [Fact]
-    public async Task Keys_of_items_in_a_list_use_camel_case()
+    public async Task Keys_of_items_in_a_list_use_the_naming_policy()
     {
         using var client = await ApiTestHost.CreateClient(configureServices: _addApiProblemDetails);
 
@@ -75,6 +75,58 @@ public class ApiProblemDetailsTests
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         Assert.Equal(["[0].name"], errors.Keys);
+    }
+
+    [Fact]
+    public async Task Member_names_are_kept_when_the_app_has_no_naming_policy()
+    {
+        using var client = await ApiTestHost.CreateClient(configureServices: services =>
+        {
+            services.AddApiProblemDetails();
+            services.Configure<Microsoft.AspNetCore.Mvc.JsonOptions>(options => options.JsonSerializerOptions.PropertyNamingPolicy = null);
+        });
+
+        var response = await client.PostAsync(new Uri("/api/tidy-body", UriKind.Relative), Json("""{"id":1,"name":null}"""));
+        var errors = ReadErrors(await response.Content.ReadAsStringAsync());
+
+        Assert.Equal(["Name"], errors.Keys);
+    }
+
+    [Fact]
+    public async Task Member_names_use_the_naming_policy_of_the_app()
+    {
+        using var client = await ApiTestHost.CreateClient(configureServices: services =>
+        {
+            services.AddApiProblemDetails();
+            services.Configure<Microsoft.AspNetCore.Mvc.JsonOptions>(options => options.JsonSerializerOptions.PropertyNamingPolicy = new UpperNamingPolicy());
+        });
+
+        var response = await client.PostAsync(new Uri("/api/tidy-body", UriKind.Relative), Json("""{"ID":1,"NAME":null}"""));
+        var errors = ReadErrors(await response.Content.ReadAsStringAsync());
+
+        Assert.Equal(["NAME"], errors.Keys);
+    }
+
+    [Fact]
+    public async Task Names_in_a_JSON_path_are_kept_as_the_client_sent_them()
+    {
+        using var client = await ApiTestHost.CreateClient(configureServices: _addApiProblemDetails);
+
+        var response = await client.PostAsync(new Uri("/api/tidy-body", UriKind.Relative), Json("""{"id":"x","name":"a"}"""));
+        var errors = ReadErrors(await response.Content.ReadAsStringAsync());
+
+        Assert.Equal(["id"], errors.Keys);
+    }
+
+    [Fact]
+    public async Task A_JSON_path_into_a_list_has_no_dollar_prefix()
+    {
+        using var client = await ApiTestHost.CreateClient(configureServices: _addApiProblemDetails);
+
+        var response = await client.PostAsync(new Uri("/api/tidy-list", UriKind.Relative), Json("""[{"id":"x","name":"a"}]"""));
+        var errors = ReadErrors(await response.Content.ReadAsStringAsync());
+
+        Assert.Equal(["[0].id"], errors.Keys);
     }
 
     [Fact]
@@ -231,6 +283,11 @@ public class ApiProblemDetailsTests
 }
 
 public record TidyRequest(int Id, string Name);
+
+internal sealed class UpperNamingPolicy : System.Text.Json.JsonNamingPolicy
+{
+    public override string ConvertName(string name) => name.ToUpperInvariant();
+}
 
 [Route(ApiRoutes.BasePath + "/tidy-body")]
 public class TestTidyBodyApiController : ApiControllerBase

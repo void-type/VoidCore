@@ -7,8 +7,8 @@ namespace VoidCore.AspNet.Routing;
 
 /// <summary>
 /// Replaces the response for a request that can't be bound with a tidier <see cref="ValidationProblemDetails"/>: the repeated body
-/// parameter error is dropped, parser messages are hidden outside development, and the keys of the errors are the names of the JSON
-/// properties (camelCase, without the <c>$.</c> path prefix). It runs after every
+/// parameter error is dropped, parser messages are hidden outside development, and the keys of the errors are the names the client
+/// sends (without the <c>$.</c> path prefix, and converted with the app's JSON naming policy for member names). It runs after every
 /// other configuration of <see cref="ApiBehaviorOptions"/>, because MVC assigns its own default factory when MVC is added, and that
 /// can happen after <c>AddApiProblemDetails</c> is called.
 /// </summary>
@@ -21,10 +21,12 @@ internal sealed class ApiProblemDetailsBehaviorSetup : IPostConfigureOptions<Api
     private const string InputNotValid = "The input was not valid.";
 
     private readonly bool _includeParserMessages;
+    private readonly JsonOptions _jsonOptions;
 
-    public ApiProblemDetailsBehaviorSetup(IHostEnvironment environment)
+    public ApiProblemDetailsBehaviorSetup(IHostEnvironment environment, IOptions<JsonOptions> jsonOptions)
     {
         _includeParserMessages = environment.IsDevelopment();
+        _jsonOptions = jsonOptions.Value;
     }
 
     public void PostConfigure(string? name, ApiBehaviorOptions options)
@@ -68,7 +70,7 @@ internal sealed class ApiProblemDetailsBehaviorSetup : IPostConfigureOptions<Api
 
             foreach (var error in entry!.Errors)
             {
-                tidy.AddModelError(ValidationProblemResults.NormalizeKey(key), GetMessage(key, error));
+                tidy.AddModelError(ValidationProblemResults.NormalizeKey(key, _jsonOptions.JsonSerializerOptions.PropertyNamingPolicy), GetMessage(key, error));
             }
         }
 
