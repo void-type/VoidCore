@@ -103,7 +103,7 @@ public sealed class Maybe<T> : IEquatable<Maybe<T>>
             return false;
         }
 
-        return !maybe.HasNoValue && maybe.Value!.Equals(value);
+        return !maybe.HasNoValue && maybe.Value.Equals(value);
     }
 
     /// <summary>

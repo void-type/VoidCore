@@ -3,7 +3,7 @@
 /// <summary>
 /// A UI-friendly message and the Id of the entity that was affected during an event.
 /// </summary>
-public class EntityMessage<TId> : UserMessage
+public sealed class EntityMessage<TId> : UserMessage
 {
     /// <summary>
     /// Create a new UserMessage with an entity Id.

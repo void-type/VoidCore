@@ -47,6 +47,6 @@ public sealed class CspDirectiveBuilder
     /// <returns>The string representation of the header directive.</returns>
     public string Build()
     {
-        return $"{Name} {string.Join(" ", _sources)};";
+        return $"{Name} {string.Join(' ', _sources)};";
     }
 }

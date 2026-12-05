@@ -13,7 +13,7 @@ public static partial class ResultExtensions
     /// <returns>A combined result</returns>
     public static IResult Combine(this IEnumerable<IResult> results)
     {
-        return Result.Combine(results.ToArray());
+        return Result.Combine(results);
     }
 
     /// <summary>
@@ -24,6 +24,6 @@ public static partial class ResultExtensions
     /// <returns>A combined result</returns>
     public static Task<IResult> CombineAsync(this IEnumerable<Task<IResult>> resultTasks)
     {
-        return Result.CombineAsync(resultTasks.ToArray());
+        return Result.CombineAsync(resultTasks);
     }
 }

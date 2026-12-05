@@ -5,7 +5,7 @@ namespace VoidCore.Model.Data;
 /// <summary>
 /// A decorator of a generic repository that soft deletes an entity rather than fully deleting from persistence.
 /// </summary>
-public class SoftDeletableRepositoryDecorator<T> : RepositoryDecoratorAbstract<T> where T : class, ISoftDeletable
+public sealed class SoftDeletableRepositoryDecorator<T> : RepositoryDecoratorAbstract<T> where T : class, ISoftDeletable
 {
     private readonly TimeProvider _timeProvider;
     private readonly ICurrentUserAccessor _currentUserAccessor;
@@ -25,8 +25,8 @@ public class SoftDeletableRepositoryDecorator<T> : RepositoryDecoratorAbstract<T
     /// <inheritdoc/>
     public override async Task Remove(T entity, CancellationToken cancellationToken)
     {
-        await SetDeleted(entity);
-        await InnerRepository.Update(entity, cancellationToken);
+        SetDeleted(entity);
+        await InnerRepository.Update(entity, cancellationToken).ConfigureAwait(false);
     }
 
     /// <inheritdoc/>
@@ -36,14 +36,14 @@ public class SoftDeletableRepositoryDecorator<T> : RepositoryDecoratorAbstract<T
 
         foreach (var entity in entitiesList)
         {
-            await SetDeleted(entity);
+            SetDeleted(entity);
         }
 
-        await InnerRepository.UpdateRange(entitiesList, cancellationToken);
+        await InnerRepository.UpdateRange(entitiesList, cancellationToken).ConfigureAwait(false);
     }
 
-    private async Task SetDeleted(ISoftDeletable entity)
+    private void SetDeleted(ISoftDeletable entity)
     {
-        entity.SetSoftDeleted(_timeProvider.GetUtcNow(), (await _currentUserAccessor.GetUser()).Login);
+        entity.SetSoftDeleted(_timeProvider.GetUtcNow(), _currentUserAccessor.GetUserName());
     }
 }

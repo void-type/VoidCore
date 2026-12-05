@@ -8,7 +8,7 @@ namespace VoidCore.Test.Model.Workflow;
 /// </summary>
 public partial class ApprovalWorkflow
 {
-    private static readonly IReadOnlyList<string> _approverNames = new List<string> { "John", "Joe" };
+    private static readonly IReadOnlyList<string> _approverNames = ["John", "Joe"];
 
     public IResult<State> OnRequestApprovals(ApprovalWorkflowRequest request)
     {

@@ -5,7 +5,7 @@ namespace VoidCore.Model.Data;
 /// <summary>
 /// A decorator of a generic repository that updates the audit information on a persisted entity upon creation or modification.
 /// </summary>
-public class AuditableRepositoryDecorator<T> : RepositoryDecoratorAbstract<T> where T : class, IAuditable
+public sealed class AuditableRepositoryDecorator<T> : RepositoryDecoratorAbstract<T> where T : class, IAuditable
 {
     private readonly ICurrentUserAccessor _currentUserAccessor;
     private readonly TimeProvider _timeProvider;
@@ -25,8 +25,8 @@ public class AuditableRepositoryDecorator<T> : RepositoryDecoratorAbstract<T> wh
     /// <inheritdoc/>
     public override async Task<T> Add(T entity, CancellationToken cancellationToken)
     {
-        await SetCreated(entity);
-        return await InnerRepository.Add(entity, cancellationToken);
+        SetCreated(entity);
+        return await InnerRepository.Add(entity, cancellationToken).ConfigureAwait(false);
     }
 
     /// <inheritdoc/>
@@ -36,17 +36,17 @@ public class AuditableRepositoryDecorator<T> : RepositoryDecoratorAbstract<T> wh
 
         foreach (var entity in entitiesList)
         {
-            await SetCreated(entity);
+            SetCreated(entity);
         }
 
-        await InnerRepository.AddRange(entitiesList, cancellationToken);
+        await InnerRepository.AddRange(entitiesList, cancellationToken).ConfigureAwait(false);
     }
 
     /// <inheritdoc/>
     public override async Task Update(T entity, CancellationToken cancellationToken)
     {
-        await SetModified(entity);
-        await InnerRepository.Update(entity, cancellationToken);
+        SetModified(entity);
+        await InnerRepository.Update(entity, cancellationToken).ConfigureAwait(false);
     }
 
     /// <inheritdoc/>
@@ -56,19 +56,19 @@ public class AuditableRepositoryDecorator<T> : RepositoryDecoratorAbstract<T> wh
 
         foreach (var entity in entitiesList)
         {
-            await SetModified(entity);
+            SetModified(entity);
         }
 
-        await InnerRepository.UpdateRange(entitiesList, cancellationToken);
+        await InnerRepository.UpdateRange(entitiesList, cancellationToken).ConfigureAwait(false);
     }
 
-    private async Task SetCreated(IAuditable entity)
+    private void SetCreated(IAuditable entity)
     {
-        entity.SetAuditCreated(_timeProvider.GetUtcNow(), (await _currentUserAccessor.GetUser()).Login);
+        entity.SetAuditCreated(_timeProvider.GetUtcNow(), _currentUserAccessor.GetUserName());
     }
 
-    private async Task SetModified(IAuditable entity)
+    private void SetModified(IAuditable entity)
     {
-        entity.SetAuditModified(_timeProvider.GetUtcNow(), (await _currentUserAccessor.GetUser()).Login);
+        entity.SetAuditModified(_timeProvider.GetUtcNow(), _currentUserAccessor.GetUserName());
     }
 }

@@ -14,27 +14,21 @@ public static partial class TextHelpers
     /// </summary>
     /// <param name="phrase">The original string</param>
     /// <param name="maxLength">Max number of characters for the final slug</param>
-    /// <param name="splitOnWord">When true, partial words after truncation will be removed</param>
+    /// <param name="splitOnWord">When true, partial words after truncation will be removed. A single word longer than the max length is cut instead.</param>
+    /// <exception cref="ArgumentOutOfRangeException">The max length is negative</exception>
     public static string Slugify(this string? phrase, int? maxLength = null, bool splitOnWord = false)
     {
+        if (maxLength < 0)
+        {
+            throw new ArgumentOutOfRangeException(nameof(maxLength), maxLength, "The max length can't be negative.");
+        }
+
         if (string.IsNullOrWhiteSpace(phrase))
         {
             return string.Empty;
         }
 
-        var output = phrase.RemoveAccents().ToLowerInvariant();
-
-        // Remove all special characters
-        output = NotAlphaNumericSpaceHyphen().Replace(output, "");
-
-        // Replace repeat spaces with a single space
-        output = MultipleSpaces().Replace(output, " ").Trim();
-
-        // Replace all spaces with hyphen
-        output = SingleSpace().Replace(output, "-");
-
-        // Replace repeat hyphens with a single hyphen
-        output = MultipleHyphens().Replace(output, "-");
+        var output = Collapse(phrase.RemoveAccents().ToLowerInvariant());
 
         // Shorten if needed
         if (maxLength.HasValue && output.Length > maxLength)
@@ -51,13 +45,72 @@ public static partial class TextHelpers
 
                 if (isLastWordIncomplete)
                 {
-                    var lastHyphen = Math.Max(output.LastIndexOf('-'), 0);
-                    output = output[..lastHyphen];
+                    // A single long word has no word break to cut at, so keep the hard cut.
+                    var lastHyphen = output.LastIndexOf('-');
+                    output = lastHyphen > 0 ? output[..lastHyphen] : output;
                 }
             }
         }
 
         return output;
+    }
+
+    // Keeps ASCII letters and digits, and the transliteration of letters that have no accent to remove. Runs of whitespace and hyphens
+    // become one hyphen, and special characters are dropped. No hyphen starts or ends the result. A single pass, so it can't backtrack
+    // or time out on any input.
+    private static string Collapse(string text)
+    {
+        var builder = new StringBuilder(text.Length);
+        var pendingHyphen = false;
+
+        foreach (var c in text)
+        {
+            var transliterated = char.IsAscii(c) ? null : Transliterate(c);
+
+            if (transliterated is not null || char.IsAsciiLetterOrDigit(c))
+            {
+                if (pendingHyphen && builder.Length > 0)
+                {
+                    builder.Append('-');
+                }
+
+                pendingHyphen = false;
+
+                if (transliterated is null)
+                {
+                    builder.Append(c);
+                }
+                else
+                {
+                    builder.Append(transliterated);
+                }
+            }
+            else if (c == '-' || char.IsWhiteSpace(c))
+            {
+                pendingHyphen = true;
+            }
+        }
+
+        return builder.ToString();
+    }
+
+    // Lowercase letters that don't decompose into a base letter and an accent, so RemoveAccents leaves them alone. Returns null for any other character.
+    private static string? Transliterate(char c)
+    {
+        return c switch
+        {
+            'ß' => "ss",
+            'æ' => "ae",
+            'œ' => "oe",
+            'þ' => "th",
+            'ø' => "o",
+            'ł' => "l",
+            'đ' => "d",
+            'ð' => "d",
+            'ħ' => "h",
+            'ı' => "i",
+            _ => null,
+        };
     }
 
     /// <summary>

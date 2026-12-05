@@ -1,4 +1,8 @@
-﻿using VoidCore.Model.Functional;
+﻿using Microsoft.EntityFrameworkCore;
+using VoidCore.EntityFramework;
+using VoidCore.Model.Data;
+using VoidCore.Model.Functional;
+using VoidCore.Model.Responses.Collections;
 using VoidCore.Test.EfIntegration.TestModels;
 using VoidCore.Test.EfIntegration.TestModels.Data;
 using VoidCore.Test.EfIntegration.TestModels.Events;
@@ -8,6 +12,79 @@ namespace VoidCore.Test.EfIntegration;
 
 public class EfRepositoryTests
 {
+    [Fact]
+    public async Task ListPage_without_paging_does_not_run_a_count_query()
+    {
+        using var context = Deps.FoodStuffsContext();
+        var repository = new QueryCountingRepository(context.Seed());
+
+        var all = await repository.ListPage(new RecipesSearchSpecification([]), default);
+
+        Assert.Equal(3, all.TotalCount);
+        Assert.Equal(1, repository.QueriesBuilt);
+    }
+
+    [Fact]
+    public async Task ListPage_with_paging_counts_the_whole_set_separately()
+    {
+        using var context = Deps.FoodStuffsContext();
+        var repository = new QueryCountingRepository(context.Seed());
+
+        var page = await repository.ListPage(new RecipesSearchSpecification([], new PaginationOptions(1, 2)), default);
+
+        Assert.Equal(3, page.TotalCount);
+        Assert.Equal(2, page.Count);
+        Assert.Equal(2, repository.QueriesBuilt);
+    }
+
+    private sealed class QueryCountingRepository(DbContext context) : EfReadOnlyRepository<Recipe>(context)
+    {
+        public int QueriesBuilt { get; private set; }
+
+        protected override IQueryable<Recipe> GetBaseQuery()
+        {
+            QueriesBuilt++;
+            return base.GetBaseQuery();
+        }
+    }
+
+    [Fact]
+    public async Task Count_ignores_pagination_and_counts_all_matching_entities()
+    {
+        using var context = Deps.FoodStuffsContext();
+        var data = context.Seed().FoodStuffsData();
+
+        var specification = new RecipesSearchSpecification([], new PaginationOptions(2, 1));
+
+        Assert.Equal(3, await data.Recipes.Count(specification, default));
+    }
+
+    [Fact]
+    public async Task Paging_without_ordering_throws_because_pages_would_not_be_deterministic()
+    {
+        using var context = Deps.FoodStuffsContext();
+        var data = context.Seed().FoodStuffsData();
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() => data.Recipes.List(new UnorderedPagedSpecification(), default));
+    }
+
+    [Fact]
+    public async Task Unordered_specification_can_still_be_counted()
+    {
+        using var context = Deps.FoodStuffsContext();
+        var data = context.Seed().FoodStuffsData();
+
+        Assert.Equal(3, await data.Recipes.Count(new UnorderedPagedSpecification(), default));
+    }
+
+    private sealed class UnorderedPagedSpecification : QuerySpecificationAbstract<Recipe>
+    {
+        public UnorderedPagedSpecification()
+        {
+            ApplyPaging(new PaginationOptions(1, 2));
+        }
+    }
+
     [Fact]
     public async Task Get_recipe_returns_recipe_by_id_when_found()
     {

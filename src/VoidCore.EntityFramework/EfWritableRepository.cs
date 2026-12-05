@@ -16,7 +16,7 @@ public class EfWritableRepository<T> : EfReadOnlyRepository<T>, IWritableReposit
     /// <inheritdoc/>
     public virtual async Task<T> Add(T entity, CancellationToken cancellationToken)
     {
-        await Context.Set<T>().AddAsync(entity, cancellationToken);
+        await Context.Set<T>().AddAsync(entity, cancellationToken).ConfigureAwait(false);
 
         await Context.SaveChangesAsync(cancellationToken)
             .ConfigureAwait(false);
@@ -40,7 +40,7 @@ public class EfWritableRepository<T> : EfReadOnlyRepository<T>, IWritableReposit
     }
 
     /// <inheritdoc/>
-    public Task RemoveRange(IEnumerable<T> entities, CancellationToken cancellationToken)
+    public virtual Task RemoveRange(IEnumerable<T> entities, CancellationToken cancellationToken)
     {
         Context.Set<T>().RemoveRange(entities);
         return Context.SaveChangesAsync(cancellationToken);

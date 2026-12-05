@@ -47,4 +47,32 @@ public abstract class RuleValidatorAbstract<T> : IRequestValidator<T>
     {
         return _ruleValidatorInternal.CreateRule(errorMessage, uiHandle);
     }
+
+    /// <summary>
+    /// Create a new rule that checks each item of a collection in this request. The rule fails once for every item that is in
+    /// error, so a UI can mark every item in error instead of only the first. The returned rule builder works on an item, so
+    /// <c>InvalidWhen</c> and <c>ExceptWhen</c> take an item and the extensions like <c>InvalidWhenNullOrWhiteSpace</c> select from an item.
+    /// </summary>
+    /// <typeparam name="TItem">The type of item in the collection</typeparam>
+    /// <param name="items">Selects the collection to check. A null collection has no items and passes.</param>
+    /// <param name="failureBuilder">A builder function for the failure to give for an item in error and its index in the collection.</param>
+    /// <returns>A rule builder for an item to continue building this rule</returns>
+    protected IRuleBuilder<TItem> CreateRuleForEach<TItem>(Func<T, IEnumerable<TItem>?> items, Func<TItem, int, IFailure> failureBuilder)
+    {
+        return _ruleValidatorInternal.CreateRuleForEach(items, failureBuilder);
+    }
+
+    /// <summary>
+    /// Create a new rule that checks each item of a collection in this request. The rule fails once for every item that is in
+    /// error, so a UI can mark every item in error instead of only the first. The returned rule builder works on an item, so
+    /// <c>InvalidWhen</c> and <c>ExceptWhen</c> take an item and the extensions like <c>InvalidWhenNullOrWhiteSpace</c> select from an item.
+    /// </summary>
+    /// <typeparam name="TItem">The type of item in the collection</typeparam>
+    /// <param name="items">Selects the collection to check. A null collection has no items and passes.</param>
+    /// <param name="failureBuilder">A builder function for the failure to give for an item in error.</param>
+    /// <returns>A rule builder for an item to continue building this rule</returns>
+    protected IRuleBuilder<TItem> CreateRuleForEach<TItem>(Func<T, IEnumerable<TItem>?> items, Func<TItem, IFailure> failureBuilder)
+    {
+        return _ruleValidatorInternal.CreateRuleForEach(items, failureBuilder);
+    }
 }

@@ -45,6 +45,7 @@ Interfaces for other common services that the domain can use. VoidCore relies on
 * ICurrentUserAccessor - obtain the current user, either by name only (synchronous) or with the policies they are authorized for (asynchronous).
 * Guards - extension methods to guard against null, empty string and collections, or write your own custom predicate.
 * Configuration - scan assemblies for dependencies, validate connection strings, register settings by naming convention.
+* TaskHelpers - `WhenAllAggregate` waits for many tasks like `Task.WhenAll`, but when tasks fail it throws an `AggregateException` with every failure, where `await Task.WhenAll(...)` only shows the first. Cancellation without a failure is thrown as the usual `OperationCanceledException`.
 
 ### Functional Extensions
 
@@ -148,7 +149,7 @@ IResult singleResult = results.Combine();
 
 // There are async versions of all extensions.
 // Note, asynchronous tasks of IResult can be run in parallel if not awaited.
-IResult result = await Result.CombineAsync(await DoSomeFallibleTaskAsync(), await CheckSomethingAsync());
+IResult result = await Result.CombineAsync(DoSomeFallibleTaskAsync(), CheckSomethingAsync());
 
 var newResult = singleResult
     // Transform your result into a typed one, or transform typed results to other types.
@@ -481,6 +482,25 @@ createPersonRequest.Validate(validator =>
         .ExceptWhen(entity => !entity.IsEmployee)
         .ExceptWhen(entity => !entity.HasPhone);
 });
+```
+
+To check every item of a collection, use `CreateRuleForEach`. The rule fails once for each item in error, so a UI can mark every row in error instead of only the first. The rule builder works on an item: `InvalidWhen`, `ExceptWhen` and extensions like `InvalidWhenNullOrWhiteSpace` take an item. The failure builder takes the item and, optionally, its index. A null collection passes. It is available in validator classes and in the builder action.
+
+```csharp
+class CreateOrderValidator : RuleValidatorAbstract<Order>
+{
+    public CreateOrderValidator()
+    {
+        // The UI handle names the line so the UI can mark it.
+        CreateRuleForEach(order => order.Lines, line => new Failure("Quantity is required.", $"lines-{line.Id}-quantity"))
+            .InvalidWhen(line => line.Quantity is null);
+
+        // With the index of the item in the collection.
+        CreateRuleForEach(order => order.Lines, (line, index) => new Failure($"Line {index + 1} needs a note.", $"lines[{index}]"))
+            .InvalidWhenNullOrWhiteSpace(line => line.Note)
+            .ExceptWhen(line => line.IsGift);
+    }
+}
 ```
 
 ### Event Request Loggers and Post Processors

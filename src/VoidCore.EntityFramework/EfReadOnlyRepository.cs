@@ -10,6 +10,9 @@ namespace VoidCore.EntityFramework;
 /// <summary>
 /// A generic read-only repository. Optimized for Entity Framework Contexts.
 /// Adapted from https://github.com/dotnet-architecture/eShopOnWeb
+/// Queries track the entities they return, as DbContext queries do by default, so the entities can be changed and passed to an
+/// update. To skip change tracking for a read-only query, override <see cref="GetBaseQuery"/> to return <c>Context.Set&lt;T&gt;().AsNoTracking()</c>,
+/// or use a separate repository for reads.
 /// </summary>
 /// <typeparam name="T">The type of entity stored in the repository</typeparam>
 public class EfReadOnlyRepository<T> : IReadOnlyRepository<T> where T : class
@@ -36,7 +39,7 @@ public class EfReadOnlyRepository<T> : IReadOnlyRepository<T> where T : class
     {
         return GetBaseQuery()
             .TagWith(GetTag(specification))
-            .ApplyEfSpecification(specification)
+            .ApplyEfSpecification(specification, countAll: true)
             .CountAsync(cancellationToken);
     }
 
@@ -63,15 +66,22 @@ public class EfReadOnlyRepository<T> : IReadOnlyRepository<T> where T : class
     /// <inheritdoc/>
     public virtual async Task<IItemSet<T>> ListPage(IQuerySpecification<T> specification, CancellationToken cancellationToken)
     {
-        var totalCount = await GetBaseQuery()
-            .TagWith(GetTag(specification))
-            .ApplyEfSpecification(specification, true)
-            .CountAsync(cancellationToken);
-
         var items = await GetBaseQuery()
             .TagWith(GetTag(specification))
             .ApplyEfSpecification(specification)
             .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+
+        // Without paging the items are the whole set, so there's no need to ask the database for a count.
+        if (!specification.PaginationOptions.IsPagingEnabled)
+        {
+            return items.ToItemSet(specification.PaginationOptions, items.Count);
+        }
+
+        var totalCount = await GetBaseQuery()
+            .TagWith(GetTag(specification))
+            .ApplyEfSpecification(specification, countAll: true)
+            .CountAsync(cancellationToken)
             .ConfigureAwait(false);
 
         return items.ToItemSet(specification.PaginationOptions, totalCount);

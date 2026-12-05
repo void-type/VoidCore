@@ -8,7 +8,7 @@ namespace VoidCore.Test.Model.Data;
 
 public class AuditableRepositoryDecoratorTests
 {
-    private static readonly DateTimeOffset s_date = new(2001, 2, 12, 0, 0, 0, TimeSpan.Zero);
+    private static readonly DateTimeOffset _date = new(2001, 2, 12, 0, 0, 0, TimeSpan.Zero);
 
     [Fact]
     public async Task Add_entity_sets_auditable_created_and_updated_properties()
@@ -18,14 +18,14 @@ public class AuditableRepositoryDecoratorTests
         var repoMock = Substitute.For<IWritableRepository<TestEntity>>();
         repoMock.Add(Arg.Any<TestEntity>(), Arg.Any<CancellationToken>()).Returns(Task.FromResult(entity));
 
-        var decorator = repoMock.AddAuditability(new FakeTimeProvider(s_date), GetUserAccessor());
+        var decorator = repoMock.AddAuditability(new FakeTimeProvider(_date), GetUserAccessor());
 
         await decorator.Add(entity, default);
 
         Assert.Equal("userName", entity.CreatedBy);
-        Assert.Equal(s_date, entity.CreatedOn);
+        Assert.Equal(_date, entity.CreatedOn);
         Assert.Equal("userName", entity.ModifiedBy);
-        Assert.Equal(s_date, entity.ModifiedOn);
+        Assert.Equal(_date, entity.ModifiedOn);
 
         await repoMock.Received(1).Add(Arg.Any<TestEntity>(), Arg.Any<CancellationToken>());
     }
@@ -38,14 +38,14 @@ public class AuditableRepositoryDecoratorTests
         var repoMock = Substitute.For<IWritableRepository<TestEntity>>();
         repoMock.AddRange(Arg.Any<List<TestEntity>>(), Arg.Any<CancellationToken>()).Returns(Task.CompletedTask);
 
-        var decoratedRepo = repoMock.AddAuditability(new FakeTimeProvider(s_date), GetUserAccessor());
+        var decoratedRepo = repoMock.AddAuditability(new FakeTimeProvider(_date), GetUserAccessor());
 
         await decoratedRepo.AddRange(entities, default);
 
         Assert.Equal("userName", entities[0].CreatedBy);
-        Assert.Equal(s_date, entities[0].CreatedOn);
+        Assert.Equal(_date, entities[0].CreatedOn);
         Assert.Equal("userName", entities[0].ModifiedBy);
-        Assert.Equal(s_date, entities[0].ModifiedOn);
+        Assert.Equal(_date, entities[0].ModifiedOn);
 
         await repoMock.Received(1).AddRange(Arg.Any<List<TestEntity>>(), Arg.Any<CancellationToken>());
     }
@@ -58,14 +58,14 @@ public class AuditableRepositoryDecoratorTests
         var repoMock = Substitute.For<IWritableRepository<TestEntity>>();
         repoMock.Update(Arg.Any<TestEntity>(), Arg.Any<CancellationToken>()).Returns(Task.CompletedTask);
 
-        var decoratedRepo = repoMock.AddAuditability(new FakeTimeProvider(s_date), GetUserAccessor());
+        var decoratedRepo = repoMock.AddAuditability(new FakeTimeProvider(_date), GetUserAccessor());
 
         await decoratedRepo.Update(entity, default);
 
         Assert.Equal(default, entity.CreatedBy);
         Assert.Equal(default, entity.CreatedOn);
         Assert.Equal("userName", entity.ModifiedBy);
-        Assert.Equal(s_date, entity.ModifiedOn);
+        Assert.Equal(_date, entity.ModifiedOn);
 
         await repoMock.Received(1).Update(Arg.Any<TestEntity>(), Arg.Any<CancellationToken>());
     }
@@ -78,14 +78,14 @@ public class AuditableRepositoryDecoratorTests
         var repoMock = Substitute.For<IWritableRepository<TestEntity>>();
         repoMock.UpdateRange(Arg.Any<List<TestEntity>>(), Arg.Any<CancellationToken>()).Returns(Task.CompletedTask);
 
-        var decoratedRepo = repoMock.AddAuditability(new FakeTimeProvider(s_date), GetUserAccessor());
+        var decoratedRepo = repoMock.AddAuditability(new FakeTimeProvider(_date), GetUserAccessor());
 
         await decoratedRepo.UpdateRange(entities, default);
 
         Assert.Equal(default, entities[0].CreatedBy);
         Assert.Equal(default, entities[0].CreatedOn);
         Assert.Equal("userName", entities[0].ModifiedBy);
-        Assert.Equal(s_date, entities[0].ModifiedOn);
+        Assert.Equal(_date, entities[0].ModifiedOn);
 
         await repoMock.Received(1).UpdateRange(Arg.Any<List<TestEntity>>(), Arg.Any<CancellationToken>());
     }
@@ -98,7 +98,7 @@ public class AuditableRepositoryDecoratorTests
         var repoMock = Substitute.For<IWritableRepository<TestEntity>>();
         repoMock.Add(Arg.Any<TestEntity>(), Arg.Any<CancellationToken>()).Returns(Task.FromResult(entity));
 
-        var timeProvider = new FakeTimeProvider(s_date);
+        var timeProvider = new FakeTimeProvider(_date);
         timeProvider.SetLocalTimeZone(TimeZoneInfo.CreateCustomTimeZone("Test", TimeSpan.FromHours(-7), "Test", "Test"));
 
         var decorator = repoMock.AddAuditability(timeProvider, GetUserAccessor());
@@ -112,8 +112,7 @@ public class AuditableRepositoryDecoratorTests
     private static ICurrentUserAccessor GetUserAccessor()
     {
         var currentUserAccessorMock = Substitute.For<ICurrentUserAccessor>();
-        currentUserAccessorMock.GetUser()
-            .Returns(new DomainUser("userName", Array.Empty<string>()));
+        currentUserAccessorMock.GetUserName().Returns("userName");
         return currentUserAccessorMock;
     }
 

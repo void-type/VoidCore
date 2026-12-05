@@ -31,5 +31,5 @@ public enum OverlapMitigation
     /// Use <![CDATA[ startDate.Date <= x.Date <= endDate.Date ]]>.
     /// For example: 7 day intervals from 14 days = 1:00:00:00-7:00:00:00, 8:00:00:00-15:00:00:00.
     /// </summary>
-    SubtractDay = 3
+    SubtractDay = 3,
 }

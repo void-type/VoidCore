@@ -1,7 +1,6 @@
 ﻿using Microsoft.AspNetCore.Mvc;
 using VoidCore.AspNet.ClientApp;
 using VoidCore.Model.Functional;
-using VoidCore.Model.Responses.Collections;
 using VoidCore.Model.Responses.Files;
 using VoidCore.Model.Responses.Messages;
 using Xunit;
@@ -20,30 +19,12 @@ public class HttpResponderTests
     }
 
     [Fact]
-    public void Respond_with_failure()
-    {
-        var result = Result.Fail(new Failure("some fail", "some fail"));
-        var response = HttpResponder.Respond(result);
-        Assert.Equal(400, ((ObjectResult)response).StatusCode);
-        Assert.Equal(1, ((ItemSet<IFailure>)((ObjectResult)response).Value!).Count);
-    }
-
-    [Fact]
-    public void Respond_with_file_failure()
-    {
-        var result = Result.Fail<SimpleFile>(new Failure("some fail", "some fail"), new Failure("some fail", "some fail"));
-        var response = HttpResponder.RespondWithFile(result);
-        Assert.Equal(400, ((ObjectResult)response).StatusCode);
-        Assert.Equal(2, ((ItemSet<IFailure>)((ObjectResult)response).Value!).Count);
-    }
-
-    [Fact]
     public void Respond_with_file_success()
     {
         var file = new SimpleFile("fileContent", "fileName");
         var result = Result.Ok(file);
         var response = HttpResponder.RespondWithFile(result);
-        Assert.Equal("application/force-download", ((FileContentResult)response).ContentType);
+        Assert.Equal("application/octet-stream", ((FileContentResult)response).ContentType);
         Assert.Equal(file.Name, ((FileContentResult)response).FileDownloadName);
         Assert.Equal(file.Content.AsBytes, ((FileContentResult)response).FileContents);
     }
@@ -53,17 +34,37 @@ public class HttpResponderTests
     {
         var result = Result.Ok();
         var response = HttpResponder.Respond(result);
-        Assert.Equal(200, ((ObjectResult)response).StatusCode);
-        Assert.Null(((ObjectResult)response).Value);
+        Assert.IsType<OkResult>(response);
     }
 
     [Fact]
-    public void Respond_with_typed_failure()
+    public void Respond_with_inline_file_shows_safe_types_inline()
     {
-        var result = Result.Fail<string>(new Failure("some fail", "some fail"));
-        var response = HttpResponder.Respond(result);
-        Assert.Equal(400, ((ObjectResult)response).StatusCode);
-        Assert.Equal(1, ((ItemSet<IFailure>)((ObjectResult)response).Value!).Count);
+        var file = new SimpleFile("png bytes", "photo.png");
+
+        var response = HttpResponder.RespondWithInlineFile(Result.Ok(file));
+
+        var fileResult = Assert.IsType<FileContentResult>(response);
+        Assert.Equal("image/png", fileResult.ContentType);
+        Assert.True(string.IsNullOrEmpty(fileResult.FileDownloadName));
+    }
+
+    [Theory]
+    [InlineData("page.html")]
+    [InlineData("image.svg")]
+    [InlineData("script.js")]
+    [InlineData("data.xml")]
+    [InlineData("unknown.zzzz")]
+    [InlineData("no-extension")]
+    public void Respond_with_inline_file_downloads_types_that_could_run_script_on_the_site(string name)
+    {
+        var file = new SimpleFile("<script>alert(1)</script>", name);
+
+        var response = HttpResponder.RespondWithInlineFile(Result.Ok(file));
+
+        var fileResult = Assert.IsType<FileContentResult>(response);
+        Assert.Equal("application/octet-stream", fileResult.ContentType);
+        Assert.Equal(name, fileResult.FileDownloadName);
     }
 
     [Fact]

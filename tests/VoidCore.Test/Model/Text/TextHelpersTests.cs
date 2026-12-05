@@ -1,5 +1,4 @@
-﻿using System.Runtime.InteropServices;
-using VoidCore.Model.Text;
+﻿using VoidCore.Model.Text;
 using Xunit;
 
 namespace VoidCore.Test.Model.Text;
@@ -46,6 +45,28 @@ public class TextHelpersTests
         var link = TextHelpers.Link("Click me", "https://www.contoso.com", "recipes", "1");
 
         Assert.Equal("<a href=\"https://www.contoso.com/recipes/1\">Click me</a>", link);
+    }
+
+    [Fact]
+    public void Link_encodes_the_caption_and_url()
+    {
+        var link = TextHelpers.Link("<script>alert(1)</script>", "https://www.contoso.com/a\"onclick=\"x", "b&c");
+
+        Assert.Equal(
+            "<a href=\"https://www.contoso.com/a&quot;onclick=&quot;x/b&amp;c\">&lt;script&gt;alert(1)&lt;/script&gt;</a>",
+            link);
+    }
+
+    [Theory]
+    [InlineData("https://www.contoso.com", "https://www.contoso.com")]
+    [InlineData("mailto:me@contoso.com", "mailto:me@contoso.com")]
+    [InlineData("/recipes/1", "/recipes/1")]
+    [InlineData("recipes/1:2", "recipes/1:2")]
+    [InlineData("/search?q=a:b", "/search?q=a:b")]
+    [InlineData("sms:+15555550100", "sms:+15555550100")]
+    public void Link_doesnt_restrict_the_url(string url, string expectedHref)
+    {
+        Assert.Equal($"<a href=\"{expectedHref}\">x</a>", TextHelpers.Link("x", url));
     }
 
     [Fact]
@@ -176,14 +197,62 @@ public class TextHelpersTests
     public void GetSafeFileName_strips_illegal_chars()
     {
         var actual = @"C:\../..\my-file.txt".GetSafeFileName();
-        var expected = "C______my-file.txt";
 
-        if (!RuntimeInformation.IsOSPlatform(OSPlatform.Windows))
-        {
-            expected = "C:_____my-file.txt";
-        }
+        Assert.Equal("C______my-file.txt", actual);
+    }
 
-        Assert.Equal(expected, actual);
+    [Theory]
+    [InlineData("report.pdf", "report.pdf")]
+    [InlineData("a:b*c?.txt", "a_b_c_.txt")]
+    [InlineData("name.", "name")]
+    [InlineData("name . ", "name")]
+    [InlineData("a....b", "a__b")]
+    [InlineData("", "_")]
+    [InlineData(".", "_")]
+    [InlineData("..", "_")]
+    [InlineData("   ", "_")]
+    [InlineData("CON", "_CON")]
+    [InlineData("nul.txt", "_nul.txt")]
+    [InlineData("Com1.log", "_Com1.log")]
+    [InlineData("console.txt", "console.txt")]
+    [InlineData("a\r\nb", "a__b")]
+    public void GetSafeFileName_makes_names_safe_on_every_platform(string input, string expected)
+    {
+        Assert.Equal(expected, input.GetSafeFileName());
+    }
+
+    [Fact]
+    public void GetSafeFileName_leaves_no_dot_dot_after_replacing_with_a_dot()
+    {
+        Assert.DoesNotContain("..", "...".GetSafeFileName("."), StringComparison.Ordinal);
+        Assert.DoesNotContain("..", "a.....b".GetSafeFileName("."), StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData(" ", "...", "_")]
+    [InlineData("", "...", "_")]
+    [InlineData(".", "...", "_")]
+    [InlineData(" ", "CON", "_CON")]
+    [InlineData("-", "...", "-")]
+    public void GetSafeFileName_never_returns_a_blank_or_dot_name(string replacement, string input, string expected)
+    {
+        Assert.Equal(expected, input.GetSafeFileName(replacement));
+    }
+
+    [Theory]
+    [InlineData("..", "ab")]
+    [InlineData("/", "ab")]
+    [InlineData("a:", "aab")]
+    [InlineData("-..-", "a--b")]
+    public void GetSafeFileName_cleans_replacements_that_could_make_it_unsafe(string replacement, string expected)
+    {
+        Assert.Equal(expected, "a?b".GetSafeFileName(replacement));
+    }
+
+    [Fact]
+    public void GetSafeFileName_keeps_leading_spaces()
+    {
+        Assert.Equal(" report.pdf", " report.pdf".GetSafeFileName());
     }
 
     [Fact]
@@ -193,6 +262,23 @@ public class TextHelpersTests
         var expected = @"C:\_/_\my-file.txt";
 
         Assert.Equal(expected, actual);
+    }
+
+    [Theory]
+    [InlineData("..")]
+    [InlineData("a\0")]
+    public void GetSafeFilePath_cleans_replacements_that_could_make_it_unsafe(string replacement)
+    {
+        var actual = "folder/..\0file.txt".GetSafeFilePath(replacement);
+
+        Assert.DoesNotContain("..", actual, StringComparison.Ordinal);
+        Assert.DoesNotContain("\0", actual, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void GetSafeFilePath_leaves_no_dot_dot_after_replacing_with_a_dot()
+    {
+        Assert.DoesNotContain("..", "a/...../b".GetSafeFilePath("."), StringComparison.Ordinal);
     }
 
     [Fact]

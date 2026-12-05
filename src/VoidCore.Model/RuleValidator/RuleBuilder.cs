@@ -6,7 +6,7 @@ namespace VoidCore.Model.RuleValidator;
 /// Builds a rule for validating an request.
 /// </summary>
 /// <typeparam name="T">The type of request to validate.</typeparam>
-internal class RuleBuilder<T> : IRuleBuilder<T>
+internal sealed class RuleBuilder<T> : IRuleBuilder<T>, IRuleSource<T>
 {
     private readonly Func<T, IFailure> _failureBuilder;
     private readonly List<Func<T, bool>> _invalidConditions = [];
@@ -41,5 +41,11 @@ internal class RuleBuilder<T> : IRuleBuilder<T>
     internal Rule<T> Build()
     {
         return new Rule<T>(_failureBuilder, _invalidConditions, _suppressConditions);
+    }
+
+    /// <inheritdoc/>
+    IRule<T> IRuleSource<T>.Build()
+    {
+        return Build();
     }
 }

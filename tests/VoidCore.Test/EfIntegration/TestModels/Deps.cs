@@ -17,7 +17,7 @@ public static class Deps
     static Deps()
     {
         var userAccessorMock = Substitute.For<ICurrentUserAccessor>();
-        userAccessorMock.GetUser().Returns(new DomainUser("SingleUser", Array.Empty<string>()));
+        userAccessorMock.GetUser().Returns(new DomainUser("SingleUser", []));
         userAccessorMock.GetUserName().Returns("SingleUser");
         CurrentUserAccessor = userAccessorMock;
 
@@ -31,7 +31,7 @@ public static class Deps
         var softDeletableInterceptor = new SoftDeletableSaveChangesInterceptor(TimeProviderLate, CurrentUserAccessor);
         var requireRecycleBinInterceptor = new SoftDeletableSaveChangesInterceptor(TimeProviderLate, CurrentUserAccessor) { RequireRecycleBin = true };
 
-        s_interceptors = new()
+        _interceptors = new()
         {
             [(true, false)] = [softDeletableInterceptor, auditableInterceptor],
             [(false, false)] = [auditableInterceptor, softDeletableInterceptor],
@@ -47,8 +47,8 @@ public static class Deps
     public static readonly ICurrentUserAccessor CurrentUserAccessor;
 
     // Interceptors are shared so EF can reuse its internal service provider across contexts.
-    private static readonly Dictionary<(bool SoftDeletableFirst, bool RequireRecycleBin), IInterceptor[]> s_interceptors;
-    private static readonly InMemoryDatabaseRoot s_auditableDatabaseRoot = new();
+    private static readonly Dictionary<(bool SoftDeletableFirst, bool RequireRecycleBin), IInterceptor[]> _interceptors;
+    private static readonly InMemoryDatabaseRoot _auditableDatabaseRoot = new();
 
     public static FoodStuffsContext FoodStuffsContext(string? dbName = null)
     {
@@ -74,14 +74,14 @@ public static class Deps
             seedingContext.Seed();
         }
 
-        return new FoodStuffsContextAuditable(AuditableOptions(dbName, s_interceptors[(softDeletableFirst, requireRecycleBin)]));
+        return new FoodStuffsContextAuditable(AuditableOptions(dbName, _interceptors[(softDeletableFirst, requireRecycleBin)]));
     }
 
     private static DbContextOptions<FoodStuffsContextAuditable> AuditableOptions(string dbName, IInterceptor[] interceptors)
     {
         // The interceptors change EF's internal service provider, so the in-memory store must be shared explicitly.
         return new DbContextOptionsBuilder<FoodStuffsContextAuditable>()
-            .UseInMemoryDatabase(dbName, s_auditableDatabaseRoot)
+            .UseInMemoryDatabase(dbName, _auditableDatabaseRoot)
             .AddInterceptors(interceptors)
             .Options;
     }

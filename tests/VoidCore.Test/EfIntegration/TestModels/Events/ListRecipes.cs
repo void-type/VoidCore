@@ -50,7 +50,7 @@ public class ListRecipes
                 searchCriteria.Add(recipe => recipe.CategoryRecipe.Any(cr => cr.Category.Name.Contains(request.CategorySearch, StringComparison.CurrentCultureIgnoreCase)));
             }
 
-            return searchCriteria.ToArray();
+            return [.. searchCriteria];
         }
     }
 

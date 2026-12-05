@@ -7,7 +7,7 @@ namespace VoidCore.Model.Events;
 /// </summary>
 /// <typeparam name="TRequest">The type of the event request</typeparam>
 /// <typeparam name="TResponse">The type of the event response</typeparam>
-public class EventHandlerDecorator<TRequest, TResponse> : IDecoratableEventHandler<TRequest, TResponse>
+public sealed class EventHandlerDecorator<TRequest, TResponse> : IDecoratableEventHandler<TRequest, TResponse>
 {
     private readonly EventHandlerAbstract<TRequest, TResponse> _innerEvent;
     private readonly List<IPostProcessor<TRequest, TResponse>> _postProcessors = [];

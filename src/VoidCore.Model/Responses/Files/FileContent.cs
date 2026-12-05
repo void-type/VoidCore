@@ -1,4 +1,5 @@
-﻿using System.Text;
+﻿using System.Diagnostics.CodeAnalysis;
+using System.Text;
 using VoidCore.Model.Functional;
 using VoidCore.Model.Guards;
 
@@ -42,6 +43,43 @@ public class FileContent : ValueObject
     /// <inheritdoc/>
     protected override IEnumerable<object> GetEqualityComponents()
     {
-        yield return string.Concat(AsBytes.Select(b => $"{b:X2}"));
+        yield return new BytesComponent(AsBytes);
+    }
+
+    // Compares the bytes directly. Equality, hashing, and ordering don't copy or convert a possibly large file to another form first.
+    [SuppressMessage("Major Code Smell", "S1210:Equals and the comparison operators should be overridden when implementing IComparable", Justification = "Private component that is only compared through ValueObject.")]
+    [SuppressMessage("Design", "MA0097:A class that implements IComparable<T> or IComparable should override comparison operators", Justification = "Private component that is only compared through ValueObject.")]
+    private sealed class BytesComponent : IComparable, IEquatable<BytesComponent>
+    {
+        private readonly byte[] _bytes;
+
+        public BytesComponent(byte[] bytes)
+        {
+            _bytes = bytes;
+        }
+
+        public bool Equals(BytesComponent? other)
+        {
+            return other is not null && _bytes.AsSpan().SequenceEqual(other._bytes);
+        }
+
+        public override bool Equals(object? obj)
+        {
+            return Equals(obj as BytesComponent);
+        }
+
+        public override int GetHashCode()
+        {
+            var hash = new HashCode();
+            hash.AddBytes(_bytes);
+            return hash.ToHashCode();
+        }
+
+        public int CompareTo(object? obj)
+        {
+            return obj is BytesComponent other
+                ? _bytes.AsSpan().SequenceCompareTo(other._bytes)
+                : 1;
+        }
     }
 }
