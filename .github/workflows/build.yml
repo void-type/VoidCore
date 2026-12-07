@@ -1,5 +1,6 @@
-name: CI
+name: Build
 
+# Runs on PRs and pushes to main, and is called by the Release workflow.
 on:
   pull_request:
     branches: [main]
@@ -14,11 +15,14 @@ on:
       - 'version.json'
       - 'build/**'
       - '.config/**'
-      - '.github/workflows/ci.yml'
-  # Run manually from main to release to NuGet.
-  workflow_dispatch:
+      - '.github/workflows/build.yml'
+  workflow_call:
+    outputs:
+      version:
+        description: NuGet package version calculated by Nerdbank.GitVersioning.
+        value: ${{ jobs.build-and-test.outputs.version }}
 
-# Pushes are batched: a queued run is replaced by a newer one. Manual releases get their own group so a push can't replace them.
+# Pushes are batched: a queued run is replaced by a newer one. When called by Release, github.workflow is the caller's name, so this group stays separate and is never cancelled.
 concurrency:
   group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
@@ -27,7 +31,7 @@ permissions:
   contents: read
 
 jobs:
-  build:
+  build-and-test:
     runs-on: ubuntu-latest
     outputs:
       version: ${{ steps.version.outputs.version }}
@@ -88,53 +92,3 @@ jobs:
             artifacts/testResults
             artifacts/testCoverage
           retention-days: 14
-
-  release:
-    needs: build
-    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
-    runs-on: ubuntu-latest
-    environment: nuget
-    permissions:
-      contents: write # create the tag and GitHub release
-      id-token: write # NuGet trusted publishing (OIDC)
-    steps:
-      - uses: actions/setup-dotnet@v5
-        with:
-          dotnet-version: 10.0.x
-
-      - uses: actions/download-artifact@v4
-        with:
-          name: dist
-          path: dist
-
-      - uses: actions/download-artifact@v4
-        with:
-          name: release-notes
-          path: release-notes
-
-      - name: NuGet login (trusted publishing)
-        id: login
-        uses: NuGet/login@v1
-        with:
-          user: ${{ secrets.NUGET_USER }}
-
-      - name: Push to NuGet
-        env:
-          NUGET_API_KEY: ${{ steps.login.outputs.NUGET_API_KEY }}
-        run: dotnet nuget push "dist/*.nupkg" --api-key "$NUGET_API_KEY" --source https://api.nuget.org/v3/index.json --skip-duplicate
-
-      # Last, so a failed push can be retried without a release already in the way.
-      - name: Tag and create GitHub release
-        env:
-          GH_TOKEN: ${{ github.token }}
-          VERSION: ${{ needs.build.outputs.version }}
-        run: |
-          if gh release view "v$VERSION" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
-            echo "Release v$VERSION already exists."
-          else
-            gh release create "v$VERSION" dist/*.nupkg \
-              --repo "$GITHUB_REPOSITORY" \
-              --target "$GITHUB_SHA" \
-              --title "v$VERSION" \
-              --notes-file release-notes/release-notes.md
-          fi
