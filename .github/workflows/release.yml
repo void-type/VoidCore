@@ -18,6 +18,7 @@ jobs:
     uses: ./.github/workflows/build.yml
 
   release:
+    name: Release v${{ needs.build.outputs.version }}
     needs: build
     runs-on: ubuntu-latest
     environment: nuget
