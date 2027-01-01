@@ -120,6 +120,114 @@ public class InvestmentTests
         Assert.Throws<ArgumentNullException>(() => InvestmentCalculator.Calculate(null!));
     }
 
+    [Fact]
+    public void RequestWithoutModificationsHasNone()
+    {
+        var request = new InvestmentRequest(1000, 100, 12, 0.05m / 12);
+
+        Assert.Empty(request.ContributionModifications);
+    }
+
+    [Fact]
+    public void ContributionModificationAddsToOnePeriod()
+    {
+        var request = new InvestmentRequest(0, 100, 12, 0m, [new InvestmentContributionModification(6, 500m)]);
+
+        var response = InvestmentCalculator.Calculate(request);
+
+        CheckInvestment(1700m, 1700m, 0m, 12, response);
+        CheckPeriod(100m, 0m, 500m, response.Schedule[4]);
+        CheckPeriod(600m, 0m, 1100m, response.Schedule[5]);
+        CheckPeriod(100m, 0m, 1200m, response.Schedule[6]);
+    }
+
+    [Fact]
+    public void ContributionModificationEarnsInterestInLaterPeriods()
+    {
+        var request = new InvestmentRequest(1000, 0, 2, 0.01m, [new InvestmentContributionModification(1, 100m)]);
+
+        var response = InvestmentCalculator.Calculate(request);
+
+        // The contribution is added at the end of the period, so it earns interest from the next period.
+        CheckPeriod(100m, 10m, 1110m, response.Schedule[0]);
+        CheckPeriod(0m, 11.10m, 1121.10m, response.Schedule[1]);
+    }
+
+    [Fact]
+    public void ModificationsForTheSamePeriodAreAddedAndOutOfRangeOnesIgnored()
+    {
+        var request = new InvestmentRequest(0, 100, 12, 0m,
+            [
+                new InvestmentContributionModification(3, 50m),
+                new InvestmentContributionModification(3, 25m),
+                new InvestmentContributionModification(0, 1000m),
+                new InvestmentContributionModification(13, 1000m),
+            ]);
+
+        var response = InvestmentCalculator.Calculate(request);
+
+        CheckInvestment(1275m, 1275m, 0m, 12, response);
+        Assert.Equal(175m, response.Schedule[2].Contribution);
+    }
+
+    [Fact]
+    public void WithdrawalIsLimitedToTheBalance()
+    {
+        var request = new InvestmentRequest(1000, 0, 3, 0m, [new InvestmentContributionModification(2, -1500m)]);
+
+        var response = InvestmentCalculator.Calculate(request);
+
+        CheckInvestment(0m, -1000m, 0m, 3, response);
+        CheckPeriod(0m, 0m, 1000m, response.Schedule[0]);
+        CheckPeriod(-1000m, 0m, 0m, response.Schedule[1]);
+        CheckPeriod(0m, 0m, 0m, response.Schedule[2]);
+    }
+
+    [Fact]
+    public void WithdrawalIncludesThePeriodsInterest()
+    {
+        var request = new InvestmentRequest(1000, 0, 1, 0.01m, [new InvestmentContributionModification(1, -2000m)]);
+
+        var response = InvestmentCalculator.Calculate(request);
+
+        CheckPeriod(-1010m, 10m, 0m, response.Schedule[0]);
+    }
+
+    [Fact]
+    public void NothingIsWithdrawnFromAnEmptyBalance()
+    {
+        var request = new InvestmentRequest(0, 0, 2, 0.05m, [new InvestmentContributionModification(2, -100m)]);
+
+        var response = InvestmentCalculator.Calculate(request);
+
+        CheckInvestment(0m, 0m, 0m, 2, response);
+        CheckPeriod(0m, 0m, 0m, response.Schedule[1]);
+    }
+
+    [Fact]
+    public void NothingIsWithdrawnFromANegativeBalance()
+    {
+        var request = new InvestmentRequest(-1000, 0, 1, 0m, [new InvestmentContributionModification(1, -50m)]);
+
+        var response = InvestmentCalculator.Calculate(request);
+
+        CheckPeriod(0m, 0m, -1000m, response.Schedule[0]);
+    }
+
+    [Fact]
+    public void NegativePeriodicContributionStopsAtZero()
+    {
+        var request = new InvestmentRequest(250, -100, 5, 0m);
+
+        var response = InvestmentCalculator.Calculate(request);
+
+        CheckInvestment(0m, -250m, 0m, 5, response);
+        CheckPeriod(-100m, 0m, 150m, response.Schedule[0]);
+        CheckPeriod(-100m, 0m, 50m, response.Schedule[1]);
+        CheckPeriod(-50m, 0m, 0m, response.Schedule[2]);
+        CheckPeriod(0m, 0m, 0m, response.Schedule[4]);
+    }
+
     private static void CheckInvestment(decimal finalValue, decimal totalContributions, decimal totalInterestEarned, int numberOfPeriods, InvestmentResponse investment)
     {
         Assert.Equal(finalValue, decimal.Round(investment.FinalValue, 2));

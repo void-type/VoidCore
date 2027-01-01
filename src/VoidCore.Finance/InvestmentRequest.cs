@@ -15,6 +15,23 @@ public sealed class InvestmentRequest
     /// <exception cref="ArgumentException">Throws when number of periods is less than 1.</exception>
     /// <exception cref="ArgumentOutOfRangeException">Throws when the rate is -100% or lower.</exception>
     public InvestmentRequest(decimal initialInvestment, decimal periodicContribution, int numberOfPeriods, decimal ratePerPeriod)
+        : this(initialInvestment, periodicContribution, numberOfPeriods, ratePerPeriod, null)
+    {
+    }
+
+    /// <summary>
+    /// Create a new investment request with changes to the contribution for specific periods.
+    /// </summary>
+    /// <param name="initialInvestment">The initial investment amount.</param>
+    /// <param name="periodicContribution">The amount contributed each period.</param>
+    /// <param name="numberOfPeriods">The number of investment periods.</param>
+    /// <param name="ratePerPeriod">The expected return rate per period.</param>
+    /// <param name="contributionModifications">Changes to the contribution for specific periods. Modifications for the same period are added together,
+    /// and modifications for periods outside the investment are ignored.</param>
+    /// <exception cref="ArgumentException">Throws when number of periods is less than 1.</exception>
+    /// <exception cref="ArgumentOutOfRangeException">Throws when the rate is -100% or lower.</exception>
+    public InvestmentRequest(decimal initialInvestment, decimal periodicContribution, int numberOfPeriods, decimal ratePerPeriod,
+        IEnumerable<InvestmentContributionModification>? contributionModifications)
     {
         if (numberOfPeriods < 1)
         {
@@ -26,6 +43,8 @@ public sealed class InvestmentRequest
         PeriodicContribution = periodicContribution;
         NumberOfPeriods = numberOfPeriods;
         RatePerPeriod = ratePerPeriod;
+        ContributionModifications = contributionModifications?.ToList().AsReadOnly()
+            ?? new List<InvestmentContributionModification>().AsReadOnly();
     }
 
     /// <summary>
@@ -47,4 +66,9 @@ public sealed class InvestmentRequest
     /// The expected return rate per period.
     /// </summary>
     public decimal RatePerPeriod { get; }
+
+    /// <summary>
+    /// Changes to the contribution for specific periods.
+    /// </summary>
+    public IReadOnlyList<InvestmentContributionModification> ContributionModifications { get; }
 }

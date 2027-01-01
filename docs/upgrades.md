@@ -2,6 +2,19 @@
 
 Notes for upgrading between major versions of VoidCore.
 
+## Upgrading to 18.1
+
+This release adds to VoidCore.Finance and needs no code changes.
+
+### Added
+
+* `InvestmentContributionModification` and a new `InvestmentRequest` constructor that takes them, to change the contribution for specific periods. `InvestmentRequest.ContributionModifications` lists them. See [Finance](finance.md).
+
+### Changed
+
+* `InvestmentCalculator` no longer lets a contribution below zero (a withdrawal) take the balance below zero. The withdrawal is limited to what the balance holds, and nothing is withdrawn from a balance that is already zero or less. This only changes results for a negative `periodicContribution` that used to drive the balance below zero. A negative `initialInvestment` still starts the balance below zero, and positive contributions are unchanged.
+* `InvestmentResponse.TotalContributions` is the sum of what each period contributed, so it includes contribution changes and limited withdrawals.
+
 ## Upgrading to 18.0
 
 This is a major release with breaking changes. Recompile everything that depends on VoidCore, and work through "Do these first".
