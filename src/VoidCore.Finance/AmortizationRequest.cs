@@ -1,4 +1,6 @@
-﻿namespace VoidCore.Finance;
+﻿using System.Text.Json.Serialization;
+
+namespace VoidCore.Finance;
 
 /// <summary>
 /// A request to calculate. Contains the information needed to initiate the loan.
@@ -33,6 +35,14 @@ public sealed class AmortizationRequest
         RatePerPeriod = ratePerPeriod;
         PaymentModifications = paymentModifications?.ToList().AsReadOnly()
             ?? new List<AmortizationPaymentModification>().AsReadOnly();
+    }
+
+    // System.Text.Json needs a constructor whose parameters match the properties by name and type. Missing modifications deserialize as none.
+    [JsonConstructor]
+    private AmortizationRequest(decimal totalPrincipal, int numberOfPeriods, decimal ratePerPeriod,
+        IReadOnlyList<AmortizationPaymentModification>? paymentModifications)
+        : this(totalPrincipal, numberOfPeriods, ratePerPeriod, (IEnumerable<AmortizationPaymentModification>?)paymentModifications)
+    {
     }
 
     /// <summary>
