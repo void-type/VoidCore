@@ -1,6 +1,6 @@
 # Upgrading
 
-Notes for upgrading between major versions of VoidCore.
+Notes for upgrading between versions of VoidCore: every major version, and minor versions that change behavior.
 
 ## Upgrading to 18.1
 
@@ -14,6 +14,10 @@ This release adds to VoidCore.Finance and needs no code changes.
 
 * `InvestmentCalculator` no longer lets a contribution below zero (a withdrawal) take the balance below zero. The withdrawal is limited to what the balance holds, and nothing is withdrawn from a balance that is already zero or less. This only changes results for a negative `periodicContribution` that used to drive the balance below zero. A negative `initialInvestment` still starts the balance below zero, and positive contributions are unchanged.
 * `InvestmentResponse.TotalContributions` is the sum of what each period contributed, so it includes contribution changes and limited withdrawals.
+
+### Fixed
+
+* `AmortizationRequest` and `InvestmentRequest` deserialize with System.Text.Json. `AmortizationRequest` used to throw `InvalidOperationException` because its constructor took a different type of modification list than its property.
 
 ## Upgrading to 18.0
 

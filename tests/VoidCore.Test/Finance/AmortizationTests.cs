@@ -1,4 +1,5 @@
-﻿using VoidCore.Finance;
+﻿using System.Text.Json;
+using VoidCore.Finance;
 using Xunit;
 
 namespace VoidCore.Test.Finance;
@@ -393,6 +394,20 @@ public class AmortizationTests
 
         Assert.Equal(62504.63m, decimal.Round(response.TotalInterestPaid, 2));
         Assert.Equal(118, response.Schedule.Count(x => x.PrincipalPayment > 0));
+    }
+
+    [Fact]
+    public void RequestRoundTripsThroughJson()
+    {
+        var original = new AmortizationRequest(1000, 12, 0.01m, [new AmortizationPaymentModification(3, -50m)]);
+
+        var request = JsonSerializer.Deserialize<AmortizationRequest>(JsonSerializer.Serialize(original));
+
+        Assert.NotNull(request);
+        Assert.Equal(12, request.NumberOfPeriods);
+        var modification = Assert.Single(request.PaymentModifications);
+        Assert.Equal(3, modification.PeriodNumber);
+        Assert.Equal(-50m, modification.ModificationAmount);
     }
 
     private static void CheckLoan(decimal paymentPerPeriod, decimal totalInterestPaid, decimal totalPaid, int numberOfPeriods, AmortizationResponse loan)

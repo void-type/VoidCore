@@ -1,4 +1,6 @@
-﻿namespace VoidCore.Finance;
+﻿using System.Text.Json.Serialization;
+
+namespace VoidCore.Finance;
 
 /// <summary>
 /// A request to calculate investment growth. Contains the information needed to project investment returns.
@@ -45,6 +47,14 @@ public sealed class InvestmentRequest
         RatePerPeriod = ratePerPeriod;
         ContributionModifications = contributionModifications?.ToList().AsReadOnly()
             ?? new List<InvestmentContributionModification>().AsReadOnly();
+    }
+
+    // System.Text.Json needs one constructor whose parameters match the properties by name and type. Missing modifications deserialize as none.
+    [JsonConstructor]
+    private InvestmentRequest(decimal initialInvestment, decimal periodicContribution, int numberOfPeriods, decimal ratePerPeriod,
+        IReadOnlyList<InvestmentContributionModification>? contributionModifications)
+        : this(initialInvestment, periodicContribution, numberOfPeriods, ratePerPeriod, (IEnumerable<InvestmentContributionModification>?)contributionModifications)
+    {
     }
 
     /// <summary>

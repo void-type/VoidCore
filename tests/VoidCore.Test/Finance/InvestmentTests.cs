@@ -1,4 +1,5 @@
-﻿using VoidCore.Finance;
+﻿using System.Text.Json;
+using VoidCore.Finance;
 using Xunit;
 
 namespace VoidCore.Test.Finance;
@@ -226,6 +227,31 @@ public class InvestmentTests
         CheckPeriod(-100m, 0m, 50m, response.Schedule[1]);
         CheckPeriod(-50m, 0m, 0m, response.Schedule[2]);
         CheckPeriod(0m, 0m, 0m, response.Schedule[4]);
+    }
+
+    [Fact]
+    public void RequestDeserializesFromJsonWithoutModifications()
+    {
+        var json = """{"InitialInvestment":1000,"PeriodicContribution":100,"NumberOfPeriods":12,"RatePerPeriod":0.01}""";
+
+        var request = JsonSerializer.Deserialize<InvestmentRequest>(json);
+
+        Assert.NotNull(request);
+        Assert.Equal(12, request.NumberOfPeriods);
+        Assert.Empty(request.ContributionModifications);
+    }
+
+    [Fact]
+    public void RequestRoundTripsThroughJsonWithModifications()
+    {
+        var original = new InvestmentRequest(1000, 100, 12, 0.01m, [new InvestmentContributionModification(6, -50m)]);
+
+        var request = JsonSerializer.Deserialize<InvestmentRequest>(JsonSerializer.Serialize(original));
+
+        Assert.NotNull(request);
+        var modification = Assert.Single(request.ContributionModifications);
+        Assert.Equal(6, modification.PeriodNumber);
+        Assert.Equal(-50m, modification.ModificationAmount);
     }
 
     private static void CheckInvestment(decimal finalValue, decimal totalContributions, decimal totalInterestEarned, int numberOfPeriods, InvestmentResponse investment)

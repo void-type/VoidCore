@@ -3,7 +3,7 @@
 /// <summary>
 /// Represents a change to the contribution for one period of an investment.
 /// </summary>
-public sealed class InvestmentContributionModification
+public class InvestmentContributionModification
 {
     /// <summary>
     /// Creates a new contribution modification.
